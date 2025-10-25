@@ -1,0 +1,24 @@
+import { NavigationProp } from "@react-navigation/native";
+
+export type RootStackParamList = {
+  Splash: undefined;
+  Login: undefined;
+  Otp: { mobile: string };
+  select_your_location: undefined;
+  BottomTab: undefined;
+  ProfileStatus: undefined;
+
+  // verfication steps
+  CitySelection: undefined;
+  PersonalDetails: undefined;
+  Documents: undefined;
+  VehicleSelection: undefined;
+
+  AddAddress: undefined;
+  Address: undefined;
+};
+
+
+export type AppNavigation = {
+    navigation: NavigationProp<RootStackParamList>;
+}
