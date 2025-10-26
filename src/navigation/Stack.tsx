@@ -20,7 +20,7 @@ export default function StackNavigation() {
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName='AddAddress'
+        // initialRouteName='AddAddress'
       
         screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Splash" component={Splash} />

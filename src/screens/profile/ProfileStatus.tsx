@@ -6,6 +6,7 @@ import {
   Text,
   RefreshControl,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -14,19 +15,25 @@ import { useAuth } from '../../context/AuthContext';
 import { DeliveryPartner } from '../../types/delivery.types';
 import { AppNavigation } from '../../types/type';
 import { COLORS } from '../../themes/theme';
+import Loader from '../../components/ui/Loader';
 
 const ProfileStatus = ({ navigation }: AppNavigation) => {
   const { deliveryId, setAuthStatus } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [deliveryDetails, setDeliveryDetails] = useState<DeliveryPartner | null>(null);
+  const [loading, setLoading] = useState(true); // 🌀 loading state
 
+  // 🔄 Fetch delivery details
   const fetchDeliveryDetailsById = async () => {
     try {
+      setLoading(true); // ✅ ensure spinner shows every time fetch starts
       const response = await getDeliveryById(deliveryId ?? '2');
       setDeliveryDetails(response.data);
-      console.log(response.data);
     } catch (error) {
       console.error('Error fetching delivery details:', error);
+    } finally {
+      // small delay so spinner is visible (optional but helps)
+      setTimeout(() => setLoading(false), 500);
     }
   };
 
@@ -35,14 +42,14 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
     fetchDeliveryDetailsById();
   }, []);
 
-  // Pull to refresh logic
+  // Pull to refresh
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await fetchDeliveryDetailsById();
     setRefreshing(false);
   }, []);
 
-  // 🧠 Handle navigation & auth changes safely here
+  // 🧠 Navigation logic
   useEffect(() => {
     if (!deliveryDetails) return;
 
@@ -74,18 +81,10 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
     }
   }, [deliveryDetails?.status]);
 
-  // 🔄 Loading UI
-  if (!deliveryDetails) {
+  // 🌀 Loading screen
+  if (loading || !deliveryDetails) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.statusContainer}>
-          <Icon name="loading" size={32} color={COLORS.primary} />
-          <Text style={styles.title}>Loading Your Profile</Text>
-          <Text style={styles.description}>
-            We're retrieving your information. This will only take a moment.
-          </Text>
-        </View>
-      </SafeAreaView>
+      <Loader />
     );
   }
 
@@ -141,7 +140,7 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
     );
   }
 
-  // 🕓 Default Fallback (review or unknown)
+  // 🕓 Default Fallback
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -178,6 +177,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.secondary,
+    paddingHorizontal: 20,
   },
   statusContainer: {
     flex: 1,

@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import { NavigationProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../types/type';
-import { COLORS } from "../../themes/theme";
+import { COLORS } from '../../themes/theme';
+import { useAuth } from '../../context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
@@ -24,9 +25,10 @@ const Splash = ({
   const glowOpacity = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
+  const { isAuthenticated, deliveryId, token } = useAuth();
 
+  // 🌀 Animation Logic
   useEffect(() => {
-    // Animate letters
     const letterAnimations = letters.map((_, index) =>
       Animated.timing(letterAnims[index], {
         toValue: 1,
@@ -34,10 +36,9 @@ const Splash = ({
         delay: index * 200,
         easing: Easing.out(Easing.bounce),
         useNativeDriver: true,
-      }),
+      })
     );
 
-    // Glow animation
     const glowAnimation = Animated.loop(
       Animated.sequence([
         Animated.timing(glowOpacity, {
@@ -52,10 +53,9 @@ const Splash = ({
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
-      ]),
+      ])
     );
 
-    // Scale animation
     const scaleAnimation = Animated.timing(scaleAnim, {
       toValue: 1,
       duration: 1000,
@@ -67,15 +67,22 @@ const Splash = ({
       Animated.parallel([scaleAnimation, Animated.stagger(100, letterAnimations)]),
       glowAnimation,
     ]).start();
+  }, [letters, letterAnims, glowOpacity, scaleAnim]);
 
-    // Delay before routing
+  // 🚀 Navigation Logic (Fixed)
+  useEffect(() => {
     const timeout = setTimeout(() => {
-      // Decide where to navigate
-      navigation.navigate('Login');
+      if (isAuthenticated) {
+        navigation.navigate('BottomTab');
+      } else if (!deliveryId || !token) {
+        navigation.navigate('Login');
+      } else {
+        navigation.navigate('ProfileStatus');
+      }
     }, 3000);
 
     return () => clearTimeout(timeout);
-  }, []);
+  }, [isAuthenticated, deliveryId, token, navigation]);
 
   return (
     <View style={styles.container}>
@@ -147,7 +154,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.highlight,
     marginHorizontal: 6,
-    fontFamily: 'cursive',
+    fontFamily: 'cursive', // optionally replace with a custom font
     textShadowColor: 'rgba(255, 159, 163, 0.7)',
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 10,
