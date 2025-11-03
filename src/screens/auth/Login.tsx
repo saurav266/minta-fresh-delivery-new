@@ -20,6 +20,7 @@ import { AppNavigation } from '../../types/type';
 import { ErrorMessage } from '../../utils/utils';
 import { AxiosError } from 'axios';
 import api from '../../api/api';
+import { useAuth } from '../../context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
 
@@ -29,6 +30,17 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
   const [loading, setLoading] = useState(false);
   const slideAnim = useRef(new Animated.Value(height)).current;
   const backdropAnim = useRef(new Animated.Value(0)).current;
+
+  const { deliveryId: id } = useAuth()
+  
+  useEffect(() => {
+    if (id) {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'BottomTab' }],
+      });
+    }
+  }, [id])
 
 
   useEffect(() => {

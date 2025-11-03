@@ -10,12 +10,14 @@ import ProfileScreen from '../screens/tabs/Profile';
 import Notification from '../screens/tabs/Notification';
 import { COLORS } from '../themes/theme';
 import { AppNavigation } from '../types/type';
+import DeliveriesScreen from '../screens/tabs/Deliveryies';
 
 export type RootTabParamList = {
   Home: undefined;
   Pockets: undefined;
   Notification: undefined;
   Profile: undefined;
+  Deliveryies: undefined;
 };
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -36,12 +38,13 @@ const BottomTab = ({ navigation }: AppNavigation) => {
               case 'Pockets':
                 iconName = 'wallet';
                 break;
+              case 'Deliveryies':
+                iconName = 'delivery-dining';
               case 'Notification':
                 iconName = 'notifications';
                 break;
               case 'Profile':
                 iconName = 'person';
-                break;
                 break;
               default:
                 iconName = 'circle';
@@ -67,7 +70,7 @@ const BottomTab = ({ navigation }: AppNavigation) => {
         })}>
         <Tab.Screen name="Home" component={HomeScreen} />
         <Tab.Screen name="Pockets" component={PocketsScreen} />
-        {/* <Tab.Screen name="Discount" component={Discount} /> */}
+        <Tab.Screen name="Deliveryies" component={DeliveriesScreen} />
         <Tab.Screen name="Notification" component={Notification} />
         <Tab.Screen name="Profile" component={ProfileScreen} />
       </Tab.Navigator>

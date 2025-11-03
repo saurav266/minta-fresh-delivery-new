@@ -1,181 +1,279 @@
-import React, { useEffect, useRef } from 'react';
+import notifee, { AndroidImportance } from '@notifee/react-native';
+import { getApp } from '@react-native-firebase/app';
+import { getMessaging, getToken, onMessage, requestPermission, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
+  Image,
+  Linking,
+  Modal,
+  PermissionsAndroid,
+  Platform,
   StyleSheet,
-  Animated,
-  Dimensions,
-  Easing,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
-import { NavigationProp } from '@react-navigation/native';
-import { RootStackParamList } from '../../types/type';
-import { COLORS } from '../../themes/theme';
 import { useAuth } from '../../context/AuthContext';
+import { RootStackParamList } from '../../types/type';
+import { updateDeliveryPartner } from '../../services/delivery.service';
 
-const { width, height } = Dimensions.get('window');
+type NavigationProps = NativeStackNavigationProp<RootStackParamList>;
 
-const Splash = ({
-  navigation,
-}: {
-  navigation: NavigationProp<RootStackParamList>;
-}) => {
-  const letters = ['M', 'i', 'n', 't', 'a'];
-
-  const letterAnims = letters.map(() => useRef(new Animated.Value(0)).current);
-  const glowOpacity = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
-
+const Splash = () => {
+  const navigation = useNavigation<NavigationProps>();
   const { isAuthenticated, deliveryId, token } = useAuth();
 
-  // 🌀 Animation Logic
+  const [showPermissionPopup, setShowPermissionPopup] = useState(false);
+
+  // ✅ Check both permissions
+  const checkPermissions = async () => {
+    const locationGranted = await checkLocationPermission();
+    const notificationGranted = await checkNotificationPermission();
+
+    if (locationGranted && notificationGranted) {
+      return true;
+    } else {
+      setShowPermissionPopup(true);
+      return false;
+    }
+  };
+
+  // 📍 LOCATION permission check
+  const checkLocationPermission = async () => {
+    try {
+      const granted = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+      );
+      if (granted) return true;
+
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+        {
+          title: 'Location Permission',
+          message: 'This app needs access to your location.',
+          buttonPositive: 'Allow',
+          buttonNegative: 'Deny',
+        }
+      );
+      return result === PermissionsAndroid.RESULTS.GRANTED;
+    } catch (err) {
+      console.warn('Location permission error:', err);
+      return false;
+    }
+  };
+
+  // 🔔 NOTIFICATION permission check (Android 13+)
+  const checkNotificationPermission = async () => {
+    try {
+      if (typeof Platform.Version === 'number' && Platform.Version < 33) return true; // auto-granted before Android 13
+
+      const granted = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+      );
+      if (granted) return true;
+
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+        {
+          title: 'Notification Permission',
+          message: 'We need permission to send you notifications.',
+          buttonPositive: 'Allow',
+          buttonNegative: 'Deny',
+        }
+      );
+      return result === PermissionsAndroid.RESULTS.GRANTED;
+    } catch (err) {
+      console.warn('Notification permission error:', err);
+      return false;
+    }
+  };
+
+  // 🚀 Navigation logic
   useEffect(() => {
-    const letterAnimations = letters.map((_, index) =>
-      Animated.timing(letterAnims[index], {
-        toValue: 1,
-        duration: 500,
-        delay: index * 200,
-        easing: Easing.out(Easing.bounce),
-        useNativeDriver: true,
-      })
-    );
-
-    const glowAnimation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowOpacity, {
-          toValue: 0.6,
-          duration: 1500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(glowOpacity, {
-          toValue: 0.2,
-          duration: 1500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    const scaleAnimation = Animated.timing(scaleAnim, {
-      toValue: 1,
-      duration: 1000,
-      easing: Easing.out(Easing.elastic(1)),
-      useNativeDriver: true,
-    });
-
-    Animated.sequence([
-      Animated.parallel([scaleAnimation, Animated.stagger(100, letterAnimations)]),
-      glowAnimation,
-    ]).start();
-  }, [letters, letterAnims, glowOpacity, scaleAnim]);
-
-  // 🚀 Navigation Logic (Fixed)
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (isAuthenticated) {
-        navigation.navigate('BottomTab');
-      } else if (!deliveryId || !token) {
+    const timeout = setTimeout(async () => {
+      if (!isAuthenticated || !deliveryId || !token) {
         navigation.navigate('Login');
       } else {
-        navigation.navigate('ProfileStatus');
+        const allowed = await checkPermissions();
+        if (allowed) {
+          await setupFirebaseMessaging();
+          navigation.navigate('BottomTab');
+        }
       }
-    }, 3000);
+    }, 2000);
 
-    return () => clearTimeout(timeout);
-  }, [isAuthenticated, deliveryId, token, navigation]);
+    const app = getApp();
+    const messagingInstance = getMessaging(app);
+
+    const unsubscribe = onMessage(messagingInstance, async (remoteMessage) => {
+      console.log('📩 Foreground FCM (modular):', remoteMessage);
+    });
+
+    return unsubscribe;
+  }, [isAuthenticated, deliveryId, token]);
+
+
+  // ⚙️ Open App Settings when user taps "Allow Permissions"
+  const handleOpenSettings = async () => {
+    const locationGranted = await checkLocationPermission();
+    const notificationGranted = await checkNotificationPermission();
+
+    if (locationGranted && notificationGranted) {
+      setShowPermissionPopup(false);
+      navigation.navigate('BottomTab');
+    } else {
+      setShowPermissionPopup(false);
+      await Linking.openSettings();
+      setShowPermissionPopup(true);
+    }
+  };
+
+  // 🔥 Firebase FCM setup
+  // 🔥 Firebase FCM setup (v22+ modular syntax)
+  const setupFirebaseMessaging = async () => {
+    try {
+      const app = getApp(); // Get your default Firebase app
+      const messagingInstance = getMessaging(app);
+
+      // 🔐 Request permission
+      const authStatus = await requestPermission(messagingInstance);
+      console.log('🔐 FCM permission status:', authStatus);
+
+      // ✅ Get FCM token (modular API)
+      const fcmToken = await getToken(messagingInstance);
+      console.log('✅ FCM Token:', fcmToken);
+
+      // 🔔 Setup Notifee channel
+      await notifee.createChannel({
+        id: 'default',
+        name: 'Default Channel',
+        importance: AndroidImportance.HIGH,
+      });
+
+      // Optionally send token to backend
+      if (deliveryId) await updateDeliveryPartner(deliveryId, { fcmToken });
+
+      // 📩 Foreground listener
+      onMessage(messagingInstance, async (remoteMessage) => {
+        console.log('📩 Foreground FCM:', remoteMessage);
+
+        // Show a Notifee notification
+        await notifee.displayNotification({
+          title: remoteMessage.notification?.title || 'New Notification',
+          body: remoteMessage.notification?.body || '',
+          android: {
+            channelId: 'default',
+            pressAction: {
+              id: 'default',
+            },
+          },
+        });
+      });
+
+      // 📬 Background listener (killed/background state)
+      setBackgroundMessageHandler(messagingInstance, async (remoteMessage) => {
+        console.log('📬 Background FCM:', remoteMessage);
+        await notifee.displayNotification({
+          title: remoteMessage.notification?.title || 'New Notification',
+          body: remoteMessage.notification?.body || '',
+          android: {
+            channelId: 'default',
+            pressAction: {
+              id: 'default',
+            },
+          },
+        });
+      });
+
+    } catch (err) {
+      console.error('🔥 FCM setup error:', err);
+    }
+  };
+
 
   return (
     <View style={styles.container}>
-      <Animated.View style={[styles.glowOverlay, { opacity: glowOpacity }]} />
+      {/* Splash Logo */}
+      <Image
+        source={require('../../assets/logo/LOGO.png')}
+        style={styles.logo}
+        resizeMode="contain"
+      />
 
-      {/* Animated Logo */}
-      <Animated.View
-        style={[
-          styles.textRow,
-          { transform: [{ scale: scaleAnim }] },
-        ]}
-      >
-        {letters.map((char, index) => (
-          <Animated.Text
-            key={index}
-            style={[
-              styles.letter,
-              {
-                opacity: letterAnims[index],
-                transform: [
-                  {
-                    translateY: letterAnims[index].interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [50, 0],
-                    }),
-                  },
-                  {
-                    rotate: letterAnims[index].interpolate({
-                      inputRange: [0, 1],
-                      outputRange: ['10deg', '0deg'],
-                    }),
-                  },
-                ],
-              },
-            ]}
-          >
-            {char}
-          </Animated.Text>
-        ))}
-      </Animated.View>
+      {/* 🚨 Custom Popup */}
+      <Modal visible={showPermissionPopup} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalBox}>
+            <Text style={styles.modalTitle}>Permissions Required</Text>
+            <Text style={styles.modalText}>
+              Please enable both Location and Notification permissions to
+              continue using the app.
+            </Text>
 
-      <Text style={styles.tagline}>Fresh Chicken, Delivered Fast!</Text>
-
-      <View style={styles.decorativeCircle} />
+            <TouchableOpacity
+              style={styles.allowButton}
+              onPress={handleOpenSettings}
+            >
+              <Text style={styles.allowText}>Open Settings</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
 
-export default Splash;
-
+// 💅 Styles
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
-    backgroundColor: COLORS.secondary,
+    alignItems: 'center',
   },
-  glowOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  logo: {
+    width: '70%',
+    height: '70%',
   },
-  textRow: {
-    flexDirection: 'row',
-    marginBottom: 20,
-    zIndex: 2,
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  letter: {
-    fontSize: 60,
-    fontWeight: '700',
-    color: COLORS.highlight,
-    marginHorizontal: 6,
-    fontFamily: 'cursive', // optionally replace with a custom font
-    textShadowColor: 'rgba(255, 159, 163, 0.7)',
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 10,
+  modalBox: {
+    backgroundColor: '#fff',
+    padding: 25,
+    borderRadius: 20,
+    width: '80%',
+    alignItems: 'center',
+    elevation: 8,
   },
-  tagline: {
+  modalTitle: {
     fontSize: 20,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-    marginBottom: 40,
-    fontStyle: 'italic',
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
-    textShadowOffset: { width: 1, height: 2 },
-    textShadowRadius: 6,
+    fontWeight: 'bold',
+    marginBottom: 12,
+    color: '#222',
   },
-  decorativeCircle: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
-    bottom: 100,
-    opacity: 0.6,
+  modalText: {
+    fontSize: 16,
+    textAlign: 'center',
+    color: '#555',
+    marginBottom: 20,
+  },
+  allowButton: {
+    backgroundColor: '#007AFF',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+  },
+  allowText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
   },
 });
+
+export default Splash;
