@@ -64,7 +64,7 @@ const PersonalDetails = () => {
         type: 'image/jpeg',
       };
 
-      const { data } = await updateDeliveryPartner(deliveryId || '2', { name, email, status: "DOCUMENTS_NOT_VERIFIED" }, image);
+      const { data } = await updateDeliveryPartner(deliveryId!, { name, email, status: "DOCUMENTS_NOT_VERIFIED" }, image);
       console.log({ data });
 
       // Navigate after successful API call

@@ -16,6 +16,23 @@ export type RootStackParamList = {
 
   AddAddress: undefined;
   Address: undefined;
+
+  // Order
+  OrderDetails: undefined;
+
+
+  // Legal screen
+  TermsAndConditions: undefined;
+  PrivacyPolicy: undefined;
+
+
+  // Support
+  HelpSupport: undefined;
+  HowToTrackOrder: undefined;
+  SupportHistory: undefined;
+  ChatWithSupport: undefined;
+  ReportIssue: undefined;
+  AiAssistant: undefined;
 };
 
 

@@ -12,6 +12,9 @@ import BottomTab from './Bottom';
 import VehicleSelection from '../screens/verification/VehicleSelection';
 import AddAddress from '../screens/address/AddAddress';
 import AddressScreen from '../screens/address/AddAddress';
+import OrderDetails from '../screens/orders/OrderDetails';
+import TermsAndConditions from '../screens/legal/TermsAndCondition';
+import PrivacyPolicy from '../screens/legal/PrivacyPolicy';
 
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -20,7 +23,7 @@ export default function StackNavigation() {
   return (
     <NavigationContainer>
       <Stack.Navigator
-        // initialRouteName='AddAddress'
+        initialRouteName='AddAddress'
       
         screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Splash" component={Splash} />
@@ -43,6 +46,12 @@ export default function StackNavigation() {
 
         <Stack.Screen name='Address' component={AddressScreen} />
         <Stack.Screen name='AddAddress' component={AddAddress} />  */}
+
+        {/* Legal Screen  */}
+        <Stack.Screen name='TermsAndConditions' component={TermsAndConditions} />
+        <Stack.Screen name='PrivacyPolicy' component={PrivacyPolicy} />
+
+        <Stack.Screen name='OrderDetails' component={OrderDetails} />
       </Stack.Navigator>
     </NavigationContainer>
   );
