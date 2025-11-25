@@ -1,10 +1,9 @@
 import { AxiosError } from "axios";
 import api from "../api/api";
 import {
-  DeliveryPartner,
   GetDeliveryByIdResponse,
   UpdateDeliveryPartnerData,
-  UpdateDeliveryPartnerResponse,
+  UpdateDeliveryPartnerResponse
 } from "../types/delivery.types";
 import { ErrorMessage } from "../utils/utils";
 

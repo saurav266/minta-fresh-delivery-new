@@ -1,3 +1,4 @@
+import { AxiosError } from 'axios';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -14,12 +15,11 @@ import {
   TouchableWithoutFeedback,
   View
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialIcons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/MaterialIcons';
+import api from '../../api/api';
 import { AppNavigation } from '../../types/type';
 import { ErrorMessage } from '../../utils/utils';
-import { AxiosError } from 'axios';
-import api from '../../api/api';
 import { useAuth } from '../../context/AuthContext';
 
 const { width, height } = Dimensions.get('window');
@@ -31,16 +31,13 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
   const slideAnim = useRef(new Animated.Value(height)).current;
   const backdropAnim = useRef(new Animated.Value(0)).current;
 
-  const { deliveryId: id } = useAuth()
+  const { isAuthenticated } = useAuth();
   
   useEffect(() => {
-    if (id) {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: 'BottomTab' }],
-      });
+    if (isAuthenticated) {
+      navigation.navigate('BottomTab');
     }
-  }, [id])
+  }, [isAuthenticated]);
 
 
   useEffect(() => {

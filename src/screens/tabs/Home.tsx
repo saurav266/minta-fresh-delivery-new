@@ -8,12 +8,18 @@ import {
   StyleSheet,
   StatusBar,
   Switch,
+  Dimensions, // Imported to help center offline content
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { COLORS } from '../../themes/theme';
+import { useAuth } from '../../context/AuthContext';
+import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
+
+const { height } = Dimensions.get('window');
 
 const DeliveryPartnerApp = () => {
+  // Simple local state, not syncing with backend
   const [isOnline, setIsOnline] = useState(true);
   const [activeTab, setActiveTab] = useState('All');
 
@@ -34,7 +40,7 @@ const DeliveryPartnerApp = () => {
     },
     {
       id: '12345',
-      title: 'Meat Lovers\' Feast',
+      title: "Meat Lovers' Feast",
       status: 'NEW',
       statusColor: '#D97706',
       statusBg: '#FEF3C7',
@@ -71,22 +77,26 @@ const DeliveryPartnerApp = () => {
     },
   ];
 
+  const user = useAuth();
+
+  const {data: deliveryPartner} = useDeliveryPartner(user.deliveryId!);
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
 
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={styles.profileImage}>
             <Image
-              source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCCKAeeNp7TUXF84lG6X5cKL0nz8fbgerWc6w3vyElA_EC1zqSAppWjxzU0L5YutVRagMf3X4AJIjziRhwznvE1IWzQWGDZ6vZQKpg8HnmPoSU9qLhvHEQS2_vzMpn6xPMyJD5dY2mQUze03AfCqNnul0Lbw5PEd3fvJFMAZQ-pRoq0ovgNGI4BaIzeoWbfYZ1Yucb1K8OtwUC8kYB_GQj7wtAeG7Xc5ik8XOw5JaVPVkhY14Yu1keBgxY3nA2h3AHk3Lf6hp2x7g' }}
+              source={{ uri: deliveryPartner?.data.image?.url }}
               style={styles.profileImageInner}
             />
           </View>
           <View>
             <Text style={styles.welcomeText}>Welcome Back,</Text>
-            <Text style={styles.userName}>John Doe</Text>
+            <Text style={styles.userName}>{deliveryPartner?.data.name}</Text>
           </View>
         </View>
         <TouchableOpacity style={styles.notificationButton}>
@@ -100,15 +110,28 @@ const DeliveryPartnerApp = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Online Status Card */}
-        <View style={styles.statusCard}>
+        {/* Online/Offline Toggle Card */}
+        <View style={[styles.statusCard, !isOnline && styles.statusCardOffline]}>
           <View style={styles.statusLeft}>
-            <View style={styles.statusIcon}>
-              <Icon name="power-settings-new" size={28} color={COLORS.white} />
+            <View
+              style={[
+                styles.statusIcon,
+                !isOnline && { backgroundColor: '#9CA3AF' }, // Grey when offline
+              ]}
+            >
+              <Icon
+                name={isOnline ? 'power-settings-new' : 'power-off'}
+                size={28}
+                color={COLORS.white}
+              />
             </View>
             <View>
-              <Text style={styles.statusTitle}>You're Online</Text>
-              <Text style={styles.statusSubtitle}>Available for new orders</Text>
+              <Text style={styles.statusTitle}>
+                {isOnline ? "You're Online" : "You're Offline"}
+              </Text>
+              <Text style={styles.statusSubtitle}>
+                {isOnline ? 'Available for new orders' : 'Go online to start earning'}
+              </Text>
             </View>
           </View>
           <Switch
@@ -120,172 +143,230 @@ const DeliveryPartnerApp = () => {
           />
         </View>
 
-        {/* Stats Grid */}
-        <View style={styles.statsGrid}>
-          <View style={styles.statItem}>
-            <View style={[styles.statIcon, { backgroundColor: '#F3E8FB' }]}>
-              <Icon name="account-balance-wallet" size={24} color={COLORS.primary} />
-            </View>
-            <Text style={styles.statLabel}>Today's Earning</Text>
-            <Text style={[styles.statValue, { color: COLORS.primary }]}>$125.50</Text>
-          </View>
-          <View style={styles.statItem}>
-            <View style={[styles.statIcon, { backgroundColor: '#FFEDD5' }]}>
-              <Icon name="pending-actions" size={24} color="#F97316" />
-            </View>
-            <Text style={styles.statLabel}>Pending</Text>
-            <Text style={styles.statValue}>3</Text>
-          </View>
-          <View style={styles.statItem}>
-            <View style={[styles.statIcon, { backgroundColor: '#D1FAE5' }]}>
-              <Icon name="task-alt" size={24} color="#10B981" />
-            </View>
-            <Text style={styles.statLabel}>Completed</Text>
-            <Text style={styles.statValue}>12</Text>
-          </View>
-        </View>
-
-        {/* Tabs */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabsContainer}
-          contentContainerStyle={styles.tabsContent}
-        >
-          {tabs.map((tab) => (
-            <TouchableOpacity
-              key={tab}
-              style={[
-                styles.tab,
-                activeTab === tab && styles.activeTab,
-              ]}
-              onPress={() => setActiveTab(tab)}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  activeTab === tab && styles.activeTabText,
-                ]}
-              >
-                {tab}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* Orders List */}
-        <View style={styles.ordersContainer}>
-          {orders.map((order) => (
-            <View
-              key={order.id}
-              style={[
-                styles.orderCard,
-                order.opacity && { opacity: order.opacity },
-              ]}
-            >
-              {order.hasMap && (
-                <Image
-                  source={{ uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBs_v4Vlt80uzv3exiiA7-eAKnWpFtTad17vYsm-Sm-pyfoOpYITzNnsC8U4dnXEfQgoFz_zVWDB5TQzGDWluWlqqmnIJW8uz9QoAauXh0ytBD91fFBZvGjuWCxVPOwqxSG6Z9X_dnog2DFtrWTdhViIb3WZfBcyliNEGEHGglUKVBvcNACWC7LbC-mf3GZV6v_3z-SrIMsOn88HBUDueSKLP6vLCC79W6ZGlJtuUiJUxhzI7lU4Wi0DmKq7rsfgMaHLwRPaLmbow' }}
-                  style={styles.mapImage}
-                  resizeMode="cover"
-                />
-              )}
-
-              <View style={styles.orderContent}>
-                <View style={styles.orderHeader}>
-                  <View>
-                    <Text style={styles.orderTitle}>{order.title}</Text>
-                    <Text style={styles.orderId}>#{order.id}</Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      { backgroundColor: order.statusBg },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.statusText,
-                        { color: order.statusColor },
-                      ]}
-                    >
-                      {order.status}
-                    </Text>
-                  </View>
+        {/* CONDITIONAL RENDERING:
+            If isOnline is true, show Stats, Tabs, and Orders.
+            If isOnline is false, show nothing (or an offline placeholder).
+        */}
+        {isOnline ? (
+          <>
+            {/* Stats Grid */}
+            <View style={styles.statsGrid}>
+              <View style={styles.statItem}>
+                <View style={[styles.statIcon, { backgroundColor: '#F3E8FB' }]}>
+                  <Icon
+                    name="account-balance-wallet"
+                    size={24}
+                    color={COLORS.primary}
+                  />
                 </View>
-
-                {order.timer && (
-                  <View style={styles.timerContainer}>
-                    <Text style={styles.timerLabel}>Accept within:</Text>
-                    <Text style={styles.timerValue}>{order.timer}</Text>
-                  </View>
-                )}
-
-                <View style={styles.orderDetails}>
-                  <View style={styles.orderDetailRow}>
-                    <Icon name="storefront" size={20} color={COLORS.muted} />
-                    <Text style={styles.orderDetailText}>
-                      <Text style={styles.orderDetailLabel}>Pickup:</Text> {order.pickup}
-                    </Text>
-                  </View>
-                  {order.dropoff && (
-                    <View style={styles.orderDetailRow}>
-                      <Icon name="place" size={20} color={COLORS.muted} />
-                      <Text style={styles.orderDetailText}>
-                        <Text style={styles.orderDetailLabel}>Dropoff:</Text> {order.dropoff}
-                      </Text>
-                    </View>
-                  )}
-                  {order.earnings && (
-                    <View style={styles.orderDetailRow}>
-                      <Icon name="payments" size={20} color={COLORS.muted} />
-                      <Text style={styles.orderDetailText}>
-                        <Text style={styles.orderDetailLabel}>Earnings:</Text> {order.earnings}
-                      </Text>
-                    </View>
-                  )}
-                  {order.time && (
-                    <View style={styles.orderDetailRow}>
-                      <Icon name="schedule" size={20} color={COLORS.muted} />
-                      <Text style={styles.orderDetailText}>Time: {order.time}</Text>
-                    </View>
-                  )}
+                <Text style={styles.statLabel}>Today's Earning</Text>
+                <Text style={[styles.statValue, { color: COLORS.primary }]}>
+                  $125.50
+                </Text>
+              </View>
+              <View style={styles.statItem}>
+                <View style={[styles.statIcon, { backgroundColor: '#FFEDD5' }]}>
+                  <Icon name="pending-actions" size={24} color="#F97316" />
                 </View>
-
-                {order.actions.length > 0 && (
-                  <View style={styles.actionsContainer}>
-                    {order.actions.includes('navigate') && (
-                      <>
-                        <TouchableOpacity style={styles.primaryButton}>
-                          <Icon name="navigation" size={20} color={COLORS.white} />
-                          <Text style={styles.primaryButtonText}>Navigate</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.callButton}>
-                          <Icon name="call" size={20} color={COLORS.primary} />
-                        </TouchableOpacity>
-                      </>
-                    )}
-                    {order.actions.includes('reject') && (
-                      <>
-                        <TouchableOpacity style={styles.secondaryButton}>
-                          <Text style={styles.secondaryButtonText}>Reject</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.primaryButton}>
-                          <Text style={styles.primaryButtonText}>Accept</Text>
-                        </TouchableOpacity>
-                      </>
-                    )}
-                    {order.actions.includes('start') && (
-                      <TouchableOpacity style={styles.primaryButtonFull}>
-                        <Text style={styles.primaryButtonText}>Start Delivery</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )}
+                <Text style={styles.statLabel}>Pending</Text>
+                <Text style={styles.statValue}>3</Text>
+              </View>
+              <View style={styles.statItem}>
+                <View style={[styles.statIcon, { backgroundColor: '#D1FAE5' }]}>
+                  <Icon name="task-alt" size={24} color="#10B981" />
+                </View>
+                <Text style={styles.statLabel}>Completed</Text>
+                <Text style={styles.statValue}>12</Text>
               </View>
             </View>
-          ))}
-        </View>
+
+            {/* Tabs */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tabsContainer}
+              contentContainerStyle={styles.tabsContent}
+            >
+              {tabs.map((tab) => (
+                <TouchableOpacity
+                  key={tab}
+                  style={[
+                    styles.tab,
+                    activeTab === tab && styles.activeTab,
+                  ]}
+                  onPress={() => setActiveTab(tab)}
+                >
+                  <Text
+                    style={[
+                      styles.tabText,
+                      activeTab === tab && styles.activeTabText,
+                    ]}
+                  >
+                    {tab}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {/* Orders List */}
+            <View style={styles.ordersContainer}>
+              {orders.map((order) => (
+                <View
+                  key={order.id}
+                  style={[
+                    styles.orderCard,
+                    order.opacity && { opacity: order.opacity },
+                  ]}
+                >
+                  {order.hasMap && (
+                    <Image
+                      source={{
+                        uri: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBs_v4Vlt80uzv3exiiA7-eAKnWpFtTad17vYsm-Sm-pyfoOpYITzNnsC8U4dnXEfQgoFz_zVWDB5TQzGDWluWlqqmnIJW8uz9QoAauXh0ytBD91fFBZvGjuWCxVPOwqxSG6Z9X_dnog2DFtrWTdhViIb3WZfBcyliNEGEHGglUKVBvcNACWC7LbC-mf3GZV6v_3z-SrIMsOn88HBUDueSKLP6vLCC79W6ZGlJtuUiJUxhzI7lU4Wi0DmKq7rsfgMaHLwRPaLmbow',
+                      }}
+                      style={styles.mapImage}
+                      resizeMode="cover"
+                    />
+                  )}
+
+                  <View style={styles.orderContent}>
+                    <View style={styles.orderHeader}>
+                      <View>
+                        <Text style={styles.orderTitle}>{order.title}</Text>
+                        <Text style={styles.orderId}>#{order.id}</Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.statusBadge,
+                          { backgroundColor: order.statusBg },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.statusText,
+                            { color: order.statusColor },
+                          ]}
+                        >
+                          {order.status}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {order.timer && (
+                      <View style={styles.timerContainer}>
+                        <Text style={styles.timerLabel}>Accept within:</Text>
+                        <Text style={styles.timerValue}>{order.timer}</Text>
+                      </View>
+                    )}
+
+                    <View style={styles.orderDetails}>
+                      <View style={styles.orderDetailRow}>
+                        <Icon
+                          name="storefront"
+                          size={20}
+                          color={COLORS.muted}
+                        />
+                        <Text style={styles.orderDetailText}>
+                          <Text style={styles.orderDetailLabel}>Pickup:</Text>{' '}
+                          {order.pickup}
+                        </Text>
+                      </View>
+                      {order.dropoff && (
+                        <View style={styles.orderDetailRow}>
+                          <Icon name="place" size={20} color={COLORS.muted} />
+                          <Text style={styles.orderDetailText}>
+                            <Text style={styles.orderDetailLabel}>Dropoff:</Text>{' '}
+                            {order.dropoff}
+                          </Text>
+                        </View>
+                      )}
+                      {order.earnings && (
+                        <View style={styles.orderDetailRow}>
+                          <Icon
+                            name="payments"
+                            size={20}
+                            color={COLORS.muted}
+                          />
+                          <Text style={styles.orderDetailText}>
+                            <Text style={styles.orderDetailLabel}>Earnings:</Text>{' '}
+                            {order.earnings}
+                          </Text>
+                        </View>
+                      )}
+                      {order.time && (
+                        <View style={styles.orderDetailRow}>
+                          <Icon
+                            name="schedule"
+                            size={20}
+                            color={COLORS.muted}
+                          />
+                          <Text style={styles.orderDetailText}>
+                            Time: {order.time}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {order.actions.length > 0 && (
+                      <View style={styles.actionsContainer}>
+                        {order.actions.includes('navigate') && (
+                          <>
+                            <TouchableOpacity style={styles.primaryButton}>
+                              <Icon
+                                name="navigation"
+                                size={20}
+                                color={COLORS.white}
+                              />
+                              <Text style={styles.primaryButtonText}>
+                                Navigate
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity style={styles.callButton}>
+                              <Icon
+                                name="call"
+                                size={20}
+                                color={COLORS.primary}
+                              />
+                            </TouchableOpacity>
+                          </>
+                        )}
+                        {order.actions.includes('reject') && (
+                          <>
+                            <TouchableOpacity style={styles.secondaryButton}>
+                              <Text style={styles.secondaryButtonText}>
+                                Reject
+                              </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity style={styles.primaryButton}>
+                              <Text style={styles.primaryButtonText}>
+                                Accept
+                              </Text>
+                            </TouchableOpacity>
+                          </>
+                        )}
+                        {order.actions.includes('start') && (
+                          <TouchableOpacity style={styles.primaryButtonFull}>
+                            <Text style={styles.primaryButtonText}>
+                              Start Delivery
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+                  </View>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : (
+          /* Offline Placeholder */
+          <View style={styles.offlineContainer}>
+            <Icon name="location-off" size={80} color="#D1D5DB" />
+            <Text style={styles.offlineText}>You are currently offline</Text>
+            <Text style={styles.offlineSubText}>
+              Turn on your availability to see new orders and earnings.
+            </Text>
+          </View>
+        )}
       </ScrollView>
 
       {/* Bottom Navigation */}
@@ -384,6 +465,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 112,
     gap: 20,
+    minHeight: height * 0.7, // Ensures offline content can be centered nicely
   },
   statusCard: {
     flexDirection: 'row',
@@ -397,6 +479,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 12,
     elevation: 2,
+  },
+  statusCardOffline: {
+    backgroundColor: '#F3F4F6', // Lighter grey when offline
   },
   statusLeft: {
     flexDirection: 'row',
@@ -422,6 +507,24 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  offlineContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  offlineText: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.textSecondary,
+  },
+  offlineSubText: {
+    fontSize: 14,
+    color: COLORS.muted,
+    textAlign: 'center',
+    maxWidth: '70%',
+    lineHeight: 20,
   },
   statsGrid: {
     flexDirection: 'row',

@@ -6,6 +6,7 @@ import {
     StyleSheet,
     ScrollView,
     Dimensions,
+    StatusBar,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "react-native-vector-icons/MaterialIcons";
@@ -45,11 +46,12 @@ const EarningsScreen = () => {
                 { backgroundColor: COLORS.background },
             ]}
         >
+            <StatusBar
+                barStyle="light-content"
+                backgroundColor={COLORS.primary}
+            />
             {/* Top App Bar */}
             <View style={styles.header}>
-                <TouchableOpacity style={styles.backButton}>
-                    <MaterialIcons name="arrow-back" size={24} color={COLORS.textPrimary} />
-                </TouchableOpacity>
                 <Text style={styles.headerTitle}>My Earnings</Text>
                 <View style={styles.rightPlaceholder} />
             </View>
@@ -170,9 +172,9 @@ const EarningsScreen = () => {
             </ScrollView>
 
             {/* Floating Action Button */}
-            <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 24 }]}>
+            {/* <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 80 }]}>
                 <MaterialIcons name="account-balance" size={28} color={COLORS.white} />
-            </TouchableOpacity>
+            </TouchableOpacity> */}
         </SafeAreaView>
     );
 };
@@ -388,6 +390,7 @@ const styles = StyleSheet.create({
     transactionsContainer: {
         gap: 12,
         padding: 16,
+        marginBottom: 50,
     },
     transactionItem: {
         flexDirection: "row",

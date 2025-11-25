@@ -40,6 +40,7 @@ const BottomTab = ({ navigation }: AppNavigation) => {
                 break;
               case 'Deliveryies':
                 iconName = 'delivery-dining';
+                break;
               case 'Notification':
                 iconName = 'notifications';
                 break;

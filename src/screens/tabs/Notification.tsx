@@ -1,280 +1,673 @@
-import React, { useState } from "react";
+import { formatDistanceToNow } from 'date-fns';
+import React from 'react';
 import {
-  View,
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  ScrollView,
+  StyleSheet,
   Text,
   TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  Dimensions,
-} from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import MaterialIcons from "react-native-vector-icons/MaterialIcons";
-import { COLORS } from "../../themes/theme";
+  View
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/MaterialIcons';
+import { useAuth } from '../../context/AuthContext';
+import { useNotification } from '../../hooks/useNotification';
+import { COLORS } from '../../themes/theme';
+import { NotificationItem, NotificationType } from '../../types/notification.type';
+import ErrorComponent from '../../components/ui/error/Error';
 
-const { width: screenWidth } = Dimensions.get("window");
-const maxWidth = Math.min(screenWidth, 480);
+interface NotificationItemProps {
+  icon: string;
+  iconColor: string;
+  title: string;
+  note: string;
+  time: string;
+  isUnread: boolean;
+  onPress?: () => void;
+}
 
-const NotificationsScreen = () => {
-  const insets = useSafeAreaInsets();
-  const [selectedFilter, setSelectedFilter] = useState("All");
+const NotificationItems: React.FC<NotificationItemProps> = ({ icon, iconColor, title, note, time, isUnread, onPress }) => {
+  return (
+    <TouchableOpacity style={[styles.notificationItem, isUnread && styles.unreadItem]} onPress={onPress}>
+      {isUnread && <View style={styles.unreadDot} />}
+      <View style={styles.notificationContent}>
+        <View style={[styles.iconCircle, { backgroundColor: iconColor }]}>
+          <Icon name={icon as any} size={24} color={COLORS.white} />
+        </View>
+        <View style={styles.textContainer}>
+          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+          <Text style={styles.note} numberOfLines={2}>{note}</Text>
+        </View>
+        <Text style={styles.time}>{time}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+};
 
-  const filters = ["All", "Orders", "Earnings", "Alerts"];
+interface Notification {
+  id: string;
+  icon: string;
+  iconColor: string;
+  title: string;
+  note: string;
+  time: string;
+  isUnread: boolean;
+  type: 'All' | 'Orders' | 'Payments' | 'System';
+  data?: Record<string, any>;
+  deepLink?: string;
+}
+
+const getCategory = (apiType: string): Notification['type'] => {
+  const type = apiType as NotificationType;
+  if (['NEW_ORDER', 'ORDER_STATUS_UPDATE', 'ORDER_DELIVERED', 'ORDER_CANCELLED', 'DELIVERY_ASSIGNMENT', 'VENDOR_ORDER_REQUEST', 'DELIVERY_ORDER_REQUEST', 'ORDER_REJECTED'].includes(type)) {
+    return 'Orders';
+  }
+  if (['PAYMENT_RECEIVED', 'PAYOUT_PROCESSED'].includes(type)) {
+    return 'Payments';
+  }
+  return 'System';
+};
+
+const getIcon = (category: Notification['type']): string => {
+  switch (category) {
+    case 'Orders': return 'shopping-cart';
+    case 'Payments': return 'payments';
+    case 'System': return 'priority-high';
+    default: return 'notifications';
+  }
+};
+
+const getColor = (category: Notification['type']): string => {
+  switch (category) {
+    case 'Orders': return '#8719C6';
+    case 'Payments': return '#16a34a';
+    case 'System': return '#ff9fa3';
+    default: return '#3b82f6';
+  }
+};
+
+interface NotificationModalProps {
+  notification: Notification;
+  visible: boolean;
+  onClose: () => void;
+}
+
+const NotificationDetailModal: React.FC<NotificationModalProps> = ({ notification, visible, onClose }) => {
+  const handleDeepLink = () => {
+    if (notification.deepLink) {
+      // TODO: Implement navigation to deepLink using your navigation library (e.g., react-navigation)
+      console.log('Navigating to:', notification.deepLink);
+    }
+    onClose();
+  };
+
+  if (!visible) return null;
+
+  const getTypeColor = (type: Notification['type']) => {
+    switch (type) {
+      case 'Orders': return '#8719C6';
+      case 'Payments': return '#16a34a';
+      case 'System': return '#ff9fa3';
+      default: return COLORS.primary;
+    }
+  };
+
+  const formattedKey = (key: string) => {
+    return key
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/\b\w/g, l => l.toUpperCase())
+      .trim();
+  };
 
   return (
-    <SafeAreaView
-      style={[
-        styles.safeArea,
-        { backgroundColor: COLORS.background },
-      ]}
+    <Modal
+      visible={visible}
+      transparent={true}
+      animationType="slide"
+      onRequestClose={onClose}
     >
-      {/* Header with Title and Filters */}
-      <View style={styles.headerContainer}>
-        {/* Title Row */}
-        <View style={styles.titleRow}>
-          <Text style={styles.headerTitle}>Notifications</Text>
-          <TouchableOpacity style={styles.markAllButton}>
-            <MaterialIcons name="done-all" size={20} color={COLORS.primary} />
-            <Text style={styles.markAllText}>Mark all as read</Text>
-          </TouchableOpacity>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContainer}>
+          <View style={[styles.modalHeader, { backgroundColor: notification.iconColor }]}>
+            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+              <Icon name="close" size={24} color={COLORS.white} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
+            <View style={styles.modalBodyContent}>
+              <View style={[styles.iconCircleLarge, { backgroundColor: notification.iconColor }]}>
+                <Icon name={notification.icon as any} size={40} color={COLORS.white} />
+              </View>
+              <Text style={styles.modalTitle}>{notification.title}</Text>
+              <Text style={styles.modalBodyText}>{notification.note}</Text>
+              <View style={styles.infoRow}>
+                <View style={styles.timeContainer}>
+                  <Icon name="access-time" size={16} color={COLORS.textSecondary} />
+                  <Text style={styles.modalTime}>{notification.time}</Text>
+                </View>
+                <View style={[styles.typeContainer, { backgroundColor: getTypeColor(notification.type) + '10' }]}>
+                  <Text style={[styles.modalType, { color: getTypeColor(notification.type) }]}>{notification.type}</Text>
+                </View>
+              </View>
+              {notification.data && Object.keys(notification.data).length > 0 && (
+                <View style={styles.dataSection}>
+                  <Text style={styles.sectionTitle}>Details</Text>
+                  {Object.entries(notification.data).map(([key, value]) => (
+                    <View key={key} style={styles.dataItem}>
+                      <Text style={styles.dataKey}>{formattedKey(key)}</Text>
+                      <Text style={styles.dataValue}>
+                        {typeof value === 'string' ? value : JSON.stringify(value)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              {notification.deepLink && (
+                <TouchableOpacity style={[styles.deepLinkButton, { backgroundColor: notification.iconColor }]} onPress={handleDeepLink}>
+                  <Text style={styles.deepLinkText}>View Details</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </ScrollView>
         </View>
+      </View>
+    </Modal>
+  );
+};
 
-        {/* Filter Bar */}
+const NotificationsScreen: React.FC = () => {
+  const [selectedFilter, setSelectedFilter] = React.useState<'All' | 'Orders' | 'Payments' | 'System'>('All');
+  const [localNotifications, setLocalNotifications] = React.useState<Notification[]>([]);
+  const [modalVisible, setModalVisible] = React.useState(false);
+  const [selectedNotification, setSelectedNotification] = React.useState<Notification | null>(null);
+
+  const { deliveryId } = useAuth();
+
+  // CHANGE: Destructure isFetchingNextPage and hasNextPage from the hook (assuming it's useInfiniteQuery)
+  const {
+    data: queryData,
+    error,
+    isError,
+    isLoading,
+    isFetching,
+    isFetchingNextPage,  // NEW: For next-page loading
+    hasNextPage,         // NEW: For checking if more pages exist
+    fetchNextPage
+  } = useNotification({
+    recipientId: deliveryId || "",
+    recipientType: "DELIVERY_PARTNER",
+    // REMOVE: page: 1, limit: 10  // Infinite query manages these internally
+  });
+
+  if(isError) {
+    console.log(error);
+    return <ErrorComponent error={error} />
+  }
+
+  const notificationsFromApi = React.useMemo(() =>
+    queryData?.pages?.flatMap(page => page.data.notifications) || [],
+    [queryData]
+  );
+
+  React.useEffect(() => {
+    const mapped = notificationsFromApi.map((item: NotificationItem) => {
+      const category = getCategory(item.type);
+      return {
+        id: item.id,
+        icon: getIcon(category),
+        iconColor: getColor(category),
+        title: item.title,
+        note: item.body,
+        time: formatDistanceToNow(new Date(item.sentAt), { addSuffix: true }),
+        isUnread: !item.isRead,
+        type: category,
+        data: item.data,
+        deepLink: item.deepLink,
+      } as Notification;
+    });
+    setLocalNotifications(mapped);
+  }, [notificationsFromApi]);
+
+  const filteredNotifications = localNotifications.filter((notif) =>
+    selectedFilter === 'All' || notif.type === selectedFilter
+  );
+
+  const handleNotificationPress = (notification: Notification) => {
+    setLocalNotifications((prev) =>
+      prev.map((n) => (n.id === notification.id ? { ...n, isUnread: false } : n))
+    );
+    setSelectedNotification(notification);
+    setModalVisible(true);
+  };
+
+  // CHANGE: Simplify to use hasNextPage && !isFetchingNextPage (more reliable than manual checks)
+  const handleEndReached = () => {
+    if (hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  };
+
+  const renderEmptyComponent = () => {
+    if (isLoading) {
+      return (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 50 }}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      );
+    }
+    return (
+      <View style={styles.emptyContainer}>
+        <View style={styles.emptyIconContainer}>
+          <Icon name="notifications-none" size={64} color={COLORS.primary} />
+        </View>
+        <Text style={styles.emptyTitle}>No Notifications Yet</Text>
+        <Text style={styles.emptySubtitle}>You're all caught up! Stay tuned for exciting updates on your orders, payments, and more.</Text>
+      </View>
+    );
+  };
+
+  // NEW: Footer for next-page loading spinner
+  const renderFooterComponent = () => {
+    if (!isFetchingNextPage) return null;
+    return (
+      <View style={styles.loadingFooter}>
+        <ActivityIndicator size="small" color={COLORS.primary} />
+        <Text style={styles.loadingText}>Loading more...</Text>
+      </View>
+    );
+  };
+
+  const tabs = [
+    { value: 'All' as const, label: 'All' },
+    { value: 'Orders' as const, label: 'Orders' },
+    { value: 'Payments' as const, label: 'Payments' },
+    { value: 'System' as const, label: 'System' },
+  ];
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Notifications</Text>
+        <TouchableOpacity style={styles.headerButton}>
+          <Icon name="done-all" size={32} color={COLORS.white} />
+        </TouchableOpacity>
+      </View>
+      {/* Filter Bar */}
+      <View style={styles.filterBar}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={styles.filterScroll}
-          contentContainerStyle={styles.filterContainer}
+          contentContainerStyle={styles.filterContent}
         >
-          {filters.map((filter) => (
+          {tabs.map((tab) => (
             <TouchableOpacity
-              key={filter}
+              key={tab.value}
               style={[
-                styles.filterButton,
-                selectedFilter === filter && styles.activeFilterButton,
+                styles.filterTab,
+                selectedFilter === tab.value && styles.activeTab,
               ]}
-              onPress={() => setSelectedFilter(filter)}
+              onPress={() => setSelectedFilter(tab.value)}
             >
-              <Text
-                style={[
-                  styles.filterText,
-                  selectedFilter === filter && styles.activeFilterText,
-                ]}
-              >
-                {filter}
+              <Text style={[
+                styles.tabText,
+                selectedFilter === tab.value && styles.activeTabText,
+              ]}>
+                {tab.label}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
       </View>
-
-      {/* Main Content */}
-      <ScrollView
-        style={styles.main}
+      {/* Notifications List */}
+      <FlatList
+        data={filteredNotifications}
+        renderItem={({ item: notification }) => (
+          <NotificationItems
+            {...notification}
+            onPress={() => handleNotificationPress(notification)}
+          />
+        )}
+        keyExtractor={(item, index) => index.toString()}  // CHANGE: Use real ID instead of index for better perf/reconciliation
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={0.1}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Unseen Notifications Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>New</Text>
-          {/* Unseen Notification Card 1 */}
-          <View style={styles.unseenCard}>
-            <View style={[styles.iconContainer, styles.primaryIconBg]}>
-              <MaterialIcons name="shopping-bag" size={24} color={COLORS.primary} />
-            </View>
-            <View style={styles.cardContent}>
-              <Text style={styles.cardTitle}>New order assigned!</Text>
-              <Text style={styles.cardTime}>2 min ago</Text>
-            </View>
-            <View style={styles.unreadDot} />
-          </View>
-          {/* Unseen Notification Card 2 */}
-          <View style={styles.unseenCard}>
-            <View style={[styles.iconContainer, styles.primaryIconBg]}>
-              <MaterialIcons name="notifications-active" size={24} color={COLORS.primary} />
-            </View>
-            <View style={styles.cardContent}>
-              <Text style={styles.cardTitle}>Reminder: Peak hours start at 5 PM</Text>
-              <Text style={styles.cardTime}>3h ago</Text>
-            </View>
-            <View style={styles.unreadDot} />
-          </View>
-        </View>
-
-        {/* Seen Notifications Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Earlier</Text>
-          {/* Seen Notification Card 1 */}
-          <View style={styles.seenCard}>
-            <View style={[styles.iconContainer, styles.grayIconBg]}>
-              <MaterialIcons name="account-balance-wallet" size={24} color={COLORS.muted} />
-            </View>
-            <View style={styles.cardContent}>
-              <Text style={styles.cardTitleSeen}>Your weekly earnings are available</Text>
-              <Text style={styles.cardTime}>1 day ago</Text>
-            </View>
-          </View>
-          {/* Seen Notification Card 2 */}
-          <View style={styles.seenCard}>
-            <View style={[styles.iconContainer, styles.grayIconBg]}>
-              <MaterialIcons name="support-agent" size={24} color={COLORS.muted} />
-            </View>
-            <View style={styles.cardContent}>
-              <Text style={styles.cardTitleSeen}>Support message received</Text>
-              <Text style={styles.cardTime}>2 days ago</Text>
-            </View>
-          </View>
-          {/* Seen Notification Card 3 */}
-          <View style={styles.seenCard}>
-            <View style={[styles.iconContainer, styles.grayIconBg]}>
-              <MaterialIcons name="star" size={24} color={COLORS.muted} />
-            </View>
-            <View style={styles.cardContent}>
-              <Text style={styles.cardTitleSeen}>You've received a 5-star rating!</Text>
-              <Text style={styles.cardTime}>3 days ago</Text>
-            </View>
-          </View>
-        </View>
-      </ScrollView>
+        contentContainerStyle={[styles.mainContent, { paddingBottom: 100 }]}
+        ListEmptyComponent={renderEmptyComponent}
+        ListFooterComponent={renderFooterComponent}  // NEW: Loading spinner at bottom during fetch
+        removeClippedSubviews={true}  // OPTIONAL: Perf boost for long lists
+      />
+      {modalVisible && selectedNotification && (
+        <NotificationDetailModal
+          notification={selectedNotification}
+          visible={modalVisible}
+          onClose={() => {
+            setModalVisible(false);
+            setSelectedNotification(null);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 };
 
-export default NotificationsScreen;
-
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  headerContainer: {
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f3f4f6",
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
-  },
-  markAllButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  markAllText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: COLORS.primary,
-  },
-  filterScroll: {
-    backgroundColor: COLORS.white,
-  },
-  filterContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 12,
-    alignItems: "center",
-  },
-  filterButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 9999,
-    backgroundColor: "#f3f4f6",
-  },
-  activeFilterButton: {
-    backgroundColor: COLORS.primary,
-  },
-  filterText: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: COLORS.textSecondary,
-  },
-  activeFilterText: {
-    color: COLORS.white,
-    fontWeight: "600",
-  },
-  main: {
+  container: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 24,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+    backgroundColor: 'rgba(247, 246, 248, 0.8)',
   },
-  section: {
-    gap: 16,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: COLORS.textSecondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.05,
-    marginBottom: 12,
-  },
-  unseenCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 16,
-    backgroundColor: `rgba(135,25,198,0.05)`,
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: `rgba(135,25,198,0.2)`,
-  },
-  seenCard: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 16,
-    backgroundColor: "#f9fafb",
-    padding: 16,
-    borderRadius: 12,
-  },
-  iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 4,
-  },
-  primaryIconBg: {
-    backgroundColor: `rgba(135,25,198,0.1)`,
-  },
-  grayIconBg: {
-    backgroundColor: "#f3f4f6",
-  },
-  cardContent: {
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
     flex: 1,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: COLORS.textPrimary,
+  headerButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
-  cardTitleSeen: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: COLORS.textPrimary,
+  filterBar: {
+    backgroundColor: 'rgba(247, 246, 248, 0.8)',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  cardTime: {
+  filterContent: {
+    height: 40,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterTab: {
+    flex: 1,
+    minWidth: 80,
+    height: '100%',
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+  },
+  activeTab: {
+    backgroundColor: COLORS.white,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  tabText: {
     fontSize: 14,
+    fontWeight: '800',
     color: COLORS.textSecondary,
-    marginTop: 2,
+    lineHeight: 20,
+  },
+  activeTabText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    lineHeight: 20,
+  },
+  mainContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 12,
+  },
+  notificationItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: COLORS.white,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 1,
+    elevation: 1,
+  },
+  unreadItem: {
+    backgroundColor: '#f0e7f5',
   },
   unreadDot: {
+    position: 'absolute',
+    left: 8,
+    top: '50%',
+    marginTop: -4,
     width: 8,
     height: 8,
     borderRadius: 4,
     backgroundColor: COLORS.primary,
+  },
+  notificationContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingLeft: 12,
+  },
+  iconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textContainer: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    lineHeight: 24,
+  },
+  note: {
+    fontSize: 14,
+    fontWeight: '400',
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+  },
+  time: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.textSecondary,
+    alignSelf: 'flex-start',
+  },
+  // Empty State Styles
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 60,
+  },
+  emptyIconContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(135, 25, 198, 0.05)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  emptyTitle: {
+    fontSize: 26,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    marginBottom: 12,
+    textAlign: 'center',
+    lineHeight: 32,
+  },
+  emptySubtitle: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: COLORS.textSecondary,
+    textAlign: 'center',
     marginTop: 4,
+    lineHeight: 24,
+    maxWidth: '85%',
+  },
+  // NEW: Styles for loading footer
+  loadingFooter: {
+    paddingVertical: 20,
+    marginBottom: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginTop: 8,
+  },
+  // Modal Styles (unchanged)
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    height: '75%',
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    height: 60,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    paddingHorizontal: 16,
+  },
+  closeButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalBody: {
+    flex: 1,
+  },
+  modalBodyContent: {
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+  },
+  iconCircleLarge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  modalBodyText: {
+    fontSize: 16,
+    fontWeight: '400',
+    color: COLORS.textSecondary,
+    lineHeight: 22,
+    marginBottom: 24,
+    textAlign: 'left',
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  timeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  modalTime: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+  },
+  typeContainer: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  modalType: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  dataSection: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    marginBottom: 12,
+  },
+  dataItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    marginBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0, 0, 0, 0.05)',
+  },
+  dataKey: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.textPrimary,
+    flex: 1,
+  },
+  dataValue: {
+    fontSize: 14,
+    fontWeight: '400',
+    color: COLORS.textSecondary,
+    textAlign: 'right',
+    flex: 1,
+  },
+  deepLinkButton: {
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  deepLinkText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.white,
   },
 });
+
+export default NotificationsScreen;

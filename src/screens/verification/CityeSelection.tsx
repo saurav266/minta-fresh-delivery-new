@@ -4,10 +4,12 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
   TextInput,
   ActivityIndicator,
   Alert,
+  StatusBar,
+  Dimensions,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
@@ -16,27 +18,35 @@ import { RootStackParamList } from '../../types/type';
 import { COLORS } from '../../themes/theme';
 import { updateDeliveryPartner } from '../../services/delivery.service';
 import { useAuth } from '../../context/AuthContext';
+import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
+
+const { width } = Dimensions.get('window');
 
 const CitySelection = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const [city] = useState('Ranchi');
   const [loading, setLoading] = useState(false);
   const { deliveryId } = useAuth();
+  const { data: currentDelivery } = useDeliveryPartner(deliveryId as string);
 
   const handleNext = async () => {
     try {
       setLoading(true);
-      const response = await updateDeliveryPartner(deliveryId || '2', {
-        city,
-        status: 'PERSONAL_DETAILS_NOT_FILLED',
-      });
+      const update = currentDelivery?.data.status === "NEW";
 
-      console.log(response.data)
+      if (update) {
+        const response = await updateDeliveryPartner(deliveryId || '2', {
+          city,
+          status: 'PERSONAL_DETAILS_NOT_FILLED',
+        });
 
-      if (response.success) {
-        navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }]});
+        if (response.success) {
+          navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });
+        } else {
+          Alert.alert('Update Failed', response.message || 'Something went wrong');
+        }
       } else {
-        Alert.alert('Update Failed', response.message || 'Something went wrong');
+        navigation.goBack();
       }
     } catch (error) {
       console.error('❌ Error in handleNext:', error);
@@ -47,211 +57,275 @@ const CitySelection = () => {
   };
 
   return (
-    <SafeAreaView style={styles.mainContainer}>
-      {/* Header */}
-      <View style={styles.gradientHeader}>
-        <View style={styles.headerContent}>
-          <Text style={styles.headerTitle}>📍 Select Your City</Text>
-          <Text style={styles.headerSubtitle}>
-            Choose where you'll operate your deliveries
-          </Text>
+    <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+      <View style={styles.container}>
+
+        {/* 1. TOP CURVED BACKGROUND */}
+        <View style={styles.topBackground}>
+          <SafeAreaView>
+            <View style={styles.header}>
+              <TouchableOpacity
+                onPress={() => navigation.goBack()}
+                style={styles.backBtn}
+              >
+                <Icon name="arrow-left" size={24} color={COLORS.primary} />
+              </TouchableOpacity>
+              <Text style={styles.headerTitle}>Location</Text>
+              <View style={{ width: 40 }} />
+            </View>
+
+            <View style={styles.bannerContent}>
+              <Text style={styles.bannerTitle}>Where are you{'\n'}delivering today?</Text>
+              <Text style={styles.bannerSubtitle}>Select your operation base.</Text>
+            </View>
+          </SafeAreaView>
+
+          {/* Decorative giant icon in background */}
+          <Icon name="map-marker" size={180} color={COLORS.white} style={styles.bgIcon} />
         </View>
-      </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
-        {/* City Card */}
-        <View style={styles.card}>
-          <View style={styles.cardInner}>
-            <View style={styles.titleContainer}>
-              <View style={styles.cityIconContainer}>
-                <Icon name="map-marker" size={32} color={COLORS.primary} />
+        {/* 2. MAIN CONTENT AREA */}
+        <View style={styles.contentContainer}>
+
+          {/* Floating City Card */}
+          <View style={styles.floatingCard}>
+            <View style={styles.cardHeader}>
+              <Text style={styles.cardLabel}>SELECTED CITY</Text>
+              <Icon name="check-decagram" size={20} color={COLORS.primary} />
+            </View>
+
+            <View style={styles.cityRow}>
+              <View style={styles.iconCircle}>
+                <Icon name="city" size={28} color={COLORS.primary} />
               </View>
-              <Text style={styles.cardTitle}>Ranchi</Text>
-              <Text style={styles.cardSubtitle}>
-                We're currently expanding our services only in Ranchi. Your
-                deliveries will be handled within this vibrant city!
-              </Text>
-
-              <View style={styles.inputSection}>
-                <View style={styles.inputWrapper}>
-                  <Icon
-                    name="map-marker-radius"
-                    size={20}
-                    color={COLORS.muted}
-                    style={styles.inputIcon}
-                  />
-                  <TextInput
-                    style={styles.textInput}
-                    value={city}
-                    editable={false}
-                    placeholder="City Name"
-                    placeholderTextColor={COLORS.muted}
-                  />
-                </View>
+              <View style={styles.cityInfo}>
+                <Text style={styles.cityText}>{city}</Text>
+                <Text style={styles.stateText}>Jharkhand, India</Text>
               </View>
             </View>
 
-            <View style={styles.confirmationContainer}>
-              <Icon name="check-circle-outline" size={20} color={COLORS.accent} />
-              <Text style={styles.confirmationText}>
-                City is pre-selected for optimal service coverage
-              </Text>
+            <View style={styles.separator} />
+
+            <View style={styles.statusRow}>
+              <View style={styles.statusDot} />
+              <Text style={styles.statusText}>Currently Active</Text>
             </View>
           </View>
+
+          {/* Info Section */}
+          <View style={styles.infoSection}>
+            <Icon name="information-outline" size={20} color={COLORS.textSecondary} />
+            <Text style={styles.infoText}>
+              We are expanding rapidly. New cities will be added to the network soon.
+            </Text>
+          </View>
+
+          {/* Hidden Input */}
+          <TextInput value={city} editable={false} style={{ height: 0, opacity: 0 }} />
         </View>
 
-        {/* Next Button */}
-        <TouchableOpacity
-          style={[styles.button, loading && { opacity: 0.7 }]}
-          onPress={handleNext}
-          disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color={COLORS.white} size="small" />
-          ) : (
-            <Text style={styles.buttonText}>Next →</Text>
-          )}
-        </TouchableOpacity>
+        {/* 3. BOTTOM ACTION BAR */}
+        <View style={styles.bottomContainer}>
+          <TouchableOpacity
+            style={[styles.mainButton, loading && { opacity: 0.8 }]}
+            onPress={handleNext}
+            disabled={loading}
+            activeOpacity={0.9}
+          >
+            {loading ? (
+              <ActivityIndicator color={COLORS.white} size="small" />
+            ) : (
+              <View style={styles.btnInner}>
+                <Text style={styles.buttonText}>Confirm & Continue</Text>
+                <Icon name="arrow-right-circle" size={22} color={COLORS.white} style={{ marginLeft: 10 }} />
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
 
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  mainContainer: {
+  container: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  gradientHeader: {
+
+  /* Top Section */
+  topBackground: {
     backgroundColor: COLORS.primary,
-    paddingTop: 20,
-    paddingBottom: 16,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
+    height: '45%', // Takes up top part of screen
+    borderBottomRightRadius: 60, // The curve effect
+    paddingHorizontal: 20,
+    position: 'relative',
+    overflow: 'hidden',
   },
-  headerContent: {
-    paddingHorizontal: 24,
+  bgIcon: {
+    position: 'absolute',
+    right: -40,
+    bottom: -20,
+    opacity: 0.15, // Watermark effect
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
     color: COLORS.white,
-    marginBottom: 4,
-    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
+    opacity: 0.9,
   },
-  headerSubtitle: {
-    fontSize: 18,
-    color: '#f9eae9',
-    textAlign: 'center',
-    opacity: 0.95,
-    lineHeight: 20,
-    paddingHorizontal: 8,
+  bannerContent: {
+    marginTop: 40,
   },
-  scrollView: {
+  bannerTitle: {
+    fontSize: 32,
+    color: COLORS.white,
+    fontWeight: '800',
+    lineHeight: 40,
+  },
+  bannerSubtitle: {
+    color: COLORS.white,
+    opacity: 0.8,
+    fontSize: 16,
+    marginTop: 10,
+  },
+
+  /* Content */
+  contentContainer: {
+    flex: 1,
+    paddingHorizontal: 25,
+    marginTop: -50, // Pulls content up to overlap header
+  },
+
+  /* Card Style */
+  floatingCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 24,
+    padding: 25,
+    // Heavy Shadow for "Floating" look
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 15 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  cardLabel: {
+    fontSize: 11,
+    color: COLORS.muted,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  cityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  iconCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: COLORS.secondary, // Assuming light color
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  cityInfo: {
     flex: 1,
   },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
-    alignItems: 'center',
-  },
-  card: {
-    borderRadius: 28,
-    backgroundColor: COLORS.white,
-    marginBottom: 24,
-    width: '100%',
-    alignItems: 'center',
-  },
-  cardInner: {
-    padding: 24,
-    alignItems: 'center',
-    width: '100%',
-  },
-  titleContainer: {
-    alignItems: 'center',
-    marginBottom: 16,
-    width: '100%',
-  },
-  cityIconContainer: {
-    backgroundColor: COLORS.accent + '20',
-    borderRadius: 20,
-    padding: 12,
-    marginBottom: 12,
-  },
-  cardTitle: {
-    fontSize: 28,
+  cityText: {
+    fontSize: 24,
     fontWeight: 'bold',
     color: COLORS.textPrimary,
-    marginBottom: 8,
-    textAlign: 'center',
   },
-  cardSubtitle: {
-    fontSize: 15,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 16,
-  },
-  inputSection: {
-    width: '100%',
-    marginBottom: 16,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.secondary,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.muted,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  inputIcon: {
-    marginRight: 12,
-  },
-  textInput: {
-    flex: 1,
-    fontSize: 16,
-    color: COLORS.textPrimary,
-    backgroundColor: 'transparent',
-  },
-  confirmationContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.secondary,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 16,
-    marginTop: 12,
-    width: '100%',
-  },
-  confirmationText: {
-    color: COLORS.textPrimary,
+  stateText: {
     fontSize: 14,
-    fontWeight: '500',
-    marginLeft: 8,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
-  button: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 18,
-    borderRadius: 16,
+  separator: {
+    height: 1,
+    backgroundColor: '#F0F0F0',
+    marginVertical: 20,
+  },
+  statusRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#4CAF50', // Green for active
+    marginRight: 8,
+  },
+  statusText: {
+    color: '#4CAF50',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+
+  /* Info */
+  infoSection: {
+    flexDirection: 'row',
+    marginTop: 30,
+    paddingHorizontal: 10,
+    opacity: 0.6,
+  },
+  infoText: {
+    marginLeft: 10,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 20,
+    flex: 1,
+  },
+
+  /* Bottom Bar */
+  bottomContainer: {
+    padding: 25,
+    paddingBottom: Platform.OS === 'ios' ? 30 : 25,
+  },
+  mainButton: {
+    backgroundColor: COLORS.primary,
+    height: 60,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
+    elevation: 8,
+  },
+  btnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   buttonText: {
     color: COLORS.white,
     fontSize: 18,
     fontWeight: 'bold',
-  },
-  bottomSpacer: {
-    height: 40,
+    letterSpacing: 0.5,
   },
 });
 

@@ -6,6 +6,7 @@ import React, {
   ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { setLogoutFunction } from '../helpers/navigationService';
 
 interface DeliveryAuthContextType {
   token: string | null;              // Delivery guy token
@@ -29,6 +30,11 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [fcmToken, setFcmTokenState] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLogoutFunction(logout); // 🔥 expose logout globally
+  });
+  
 
   // 🔹 Restore delivery guy session on app start
   useEffect(() => {

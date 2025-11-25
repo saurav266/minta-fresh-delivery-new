@@ -1,7 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { AxiosError } from 'axios';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Dimensions,
+  FlatList,
   Image,
+  Keyboard,
   Modal,
   ScrollView,
   StatusBar,
@@ -11,40 +15,26 @@ import {
   ToastAndroid,
   TouchableOpacity,
   View,
-  FlatList,
-  ActivityIndicator as RNActivityIndicator,
-  Keyboard,
 } from 'react-native';
 import MapView, { Region } from 'react-native-maps';
-import Geolocation from '@react-native-community/geolocation';
+import api from '../../api/api';
 import {
   checkLocationPermission,
+  getCurrentLocation,
   requestLocationPermission,
   turnOnLocation,
 } from '../../utils/permissions/location';
-import api from '../../api/api';
-import { AxiosError } from 'axios';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../../themes/theme';
-import { updateDeliveryPartner } from '../../services/delivery.service';
 import { useAuth } from '../../context/AuthContext';
+import { useDeliveryPartner, useUpdateDelivery } from '../../hooks/useDeliveryPartner';
+import { ErrorMessage } from '../../utils/utils';
+import { LoadingOverlay } from '../../components/loader/Loading';
 import { AppNavigation } from '../../types/type';
+import { UpdateDeliveryPartnerData } from '../../types/delivery.types';
 
 const { height, width } = Dimensions.get('window');
-
 const OLA_API_KEY = 'AbLgb9uuCk5EsknyN9nd1hol4dk85ehUH7izgU1e';
-
-const initialRegion: Region = {
-  latitude: 23.374006327619544,
-  longitude: 85.28834426881085,
-  latitudeDelta: 0.0001,
-  longitudeDelta: 0.0020,
-};
-
-const userRegionDelta = {
-  latitudeDelta: 0.01,
-  longitudeDelta: 0.01,
-};
 
 interface Prediction {
   description: string;
@@ -70,7 +60,6 @@ function AddAddress({ navigation }: AppNavigation) {
   const [showBottomSheet, setShowBottomSheet] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [completeAddress, setCompleteAddress] = useState('');
-  const [addressState, setAddressState] = useState('');
   const [hasLocationPermission, setHasLocationPermission] =
     useState<boolean>(false);
   const [selectedCoords, setSelectedCoords] = useState<{
@@ -79,8 +68,8 @@ function AddAddress({ navigation }: AppNavigation) {
   } | null>(null);
   const [currentAddress, setCurrentAddress] = useState('');
   const [loadingLocation, setLoadingLocation] = useState(false);
+  const [addressLoading, setAddressLoading] = useState(false);
   const [mapHeight, setMapHeight] = useState(0);
-
   const [formSubmitting, setFormSubmitting] = useState(false);
 
   // Autocomplete states
@@ -89,26 +78,23 @@ function AddAddress({ navigation }: AppNavigation) {
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [showResults, setShowResults] = useState(false);
 
-  const {deliveryId} = useAuth();
-
   const mapRef = useRef<MapView>(null);
 
-  // Wrap Geolocation in a Promise for async/await usage
-  const fetchCurrentLocation = () => {
-    return new Promise<{ latitude: number; longitude: number }>((resolve, reject) => {
-      Geolocation.getCurrentPosition(
-        (position) => {
-          resolve({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-          });
-        },
-        (error) => {
-          reject(error);
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+  // Get address from Ola Maps Reverse Geocoding
+  const getAddressFromCoords = async (lat: number, lng: number): Promise<string> => {
+    try {
+      const response = await fetch(
+        `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_API_KEY}`
       );
-    });
+      const data = await response.json();
+      if (data && data.status === 'ok' && data.results && data.results.length > 0) {
+        return data.results[0].formatted_address || 'Unknown location';
+      }
+      return 'Unknown location';
+    } catch (error) {
+      console.error('Reverse geocoding error:', error);
+      return 'Unknown location';
+    }
   };
 
   const handleSearchPress = () => {
@@ -134,8 +120,8 @@ function AddAddress({ navigation }: AppNavigation) {
     const granted = await requestLocationPermission();
     setHasLocationPermission(granted);
     if (granted) {
-      try {
-        const location = await fetchCurrentLocation();
+      const location = await getCurrentLocation();
+      if (location) {
         setSelectedCoords(location);
         const address = await getAddressFromCoords(
           location.latitude,
@@ -146,12 +132,12 @@ function AddAddress({ navigation }: AppNavigation) {
           {
             latitude: location.latitude,
             longitude: location.longitude,
-            latitudeDelta: userRegionDelta.latitudeDelta,
-            longitudeDelta: userRegionDelta.longitudeDelta,
+            latitudeDelta: initialRegion.latitudeDelta,
+            longitudeDelta: initialRegion.longitudeDelta,
           },
           1000,
         );
-      } catch (error) {
+      } else {
         ToastAndroid.show('Could not fetch location', ToastAndroid.LONG);
       }
     }
@@ -162,49 +148,32 @@ function AddAddress({ navigation }: AppNavigation) {
       setLoadingLocation(true);
       if (hasLocationPermission) {
         await turnOnLocation();
-        // Small delay to allow GPS to stabilize
-        await new Promise<void>((resolve) => setTimeout(resolve, 1000));
-        const location = await fetchCurrentLocation();
-        setSelectedCoords(location);
-        const address = await getAddressFromCoords(
-          location.latitude,
-          location.longitude,
-        );
-        setCurrentAddress(address);
-        mapRef.current?.animateToRegion(
-          {
-            latitude: location.latitude,
-            longitude: location.longitude,
-            latitudeDelta: userRegionDelta.latitudeDelta,
-            longitudeDelta: userRegionDelta.longitudeDelta,
-          },
-          1000,
-        );
+        const location = await getCurrentLocation();
+        if (location) {
+          setSelectedCoords(location);
+          const address = await getAddressFromCoords(
+            location.latitude,
+            location.longitude,
+          );
+          setCurrentAddress(address);
+          mapRef.current?.animateToRegion(
+            {
+              latitude: location.latitude,
+              longitude: location.longitude,
+              latitudeDelta: initialRegion.latitudeDelta,
+              longitudeDelta: initialRegion.longitudeDelta,
+            },
+            1000,
+          );
+        } else {
+          ToastAndroid.show('Could not fetch location', ToastAndroid.LONG);
+        }
       } else {
         await handleLocationPermission();
       }
     } catch (error) {
-      console.error(error);
-      ToastAndroid.show('Could not fetch location', ToastAndroid.LONG);
     } finally {
       setLoadingLocation(false);
-    }
-  };
-
-  // Get address from Ola Maps Reverse Geocoding
-  const getAddressFromCoords = async (lat: number, lng: number): Promise<string> => {
-    try {
-      const response = await fetch(
-        `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_API_KEY}`
-      );
-      const data = await response.json();
-      if (data && data.status === 'ok' && data.results && data.results.length > 0) {
-        return data.results[0].formatted_address || 'Unknown location';
-      }
-      return 'Unknown location';
-    } catch (error) {
-      console.error('Reverse geocoding error:', error);
-      return 'Unknown location';
     }
   };
 
@@ -217,7 +186,7 @@ function AddAddress({ navigation }: AppNavigation) {
         setPredictions([]);
         setShowResults(false);
       }
-    }, 500);
+    }, 400);
     return () => clearTimeout(timer);
   }, [searchText]);
 
@@ -232,7 +201,11 @@ function AddAddress({ navigation }: AppNavigation) {
       const apiResponse = await response.json();
       const apiData = apiResponse.data || apiResponse;
       if (apiData && apiData.status === 'ok') {
-        setPredictions(apiData.predictions);
+        let preds = apiData.predictions || [];
+        if (preds.length > 10) {
+          preds = preds.slice(0, 10);
+        }
+        setPredictions(preds);
         setShowResults(true);
       } else {
         console.error('Error:', apiData?.status || 'Unknown error');
@@ -285,8 +258,8 @@ function AddAddress({ navigation }: AppNavigation) {
         {
           latitude: newCoords.latitude,
           longitude: newCoords.longitude,
-          latitudeDelta: userRegionDelta.latitudeDelta,
-          longitudeDelta: userRegionDelta.longitudeDelta,
+          latitudeDelta: initialRegion.latitudeDelta,
+          longitudeDelta: initialRegion.longitudeDelta,
         },
         1000,
       );
@@ -294,102 +267,6 @@ function AddAddress({ navigation }: AppNavigation) {
     setLoadingLocation(false);
     closeSearchModal();
   };
-
-  // ✅ Check permission and enable location on mount
-  useEffect(() => {
-    const initLocationSetup = async () => {
-      setLoadingLocation(true);
-      try {
-        const granted = await checkLocationPermission();
-        setHasLocationPermission(granted ?? false);
-        if (granted) {
-          // turn on GPS if not enabled
-          await turnOnLocation();
-          // Small delay to allow GPS to stabilize
-          await new Promise<void>((resolve) => setTimeout(resolve, 1000));
-          const location = await fetchCurrentLocation();
-          if (location) {
-            setSelectedCoords(location);
-            const address = await getAddressFromCoords(
-              location.latitude,
-              location.longitude,
-            );
-            setCurrentAddress(address);
-            mapRef.current?.animateToRegion(
-              {
-                latitude: location.latitude,
-                longitude: location.longitude,
-                latitudeDelta: userRegionDelta.latitudeDelta,
-                longitudeDelta: userRegionDelta.longitudeDelta,
-              },
-              1000,
-            );
-          } else {
-            ToastAndroid.show('Could not fetch location', ToastAndroid.LONG);
-          }
-        } else {
-          const newGranted = await requestLocationPermission();
-          setHasLocationPermission(newGranted);
-          if (newGranted) {
-            await turnOnLocation();
-            // Small delay to allow GPS to stabilize
-            await new Promise<void>((resolve) => setTimeout(resolve, 1000));
-            const location = await fetchCurrentLocation();
-            if (location) {
-              setSelectedCoords(location);
-              const address = await getAddressFromCoords(
-                location.latitude,
-                location.longitude,
-              );
-              setCurrentAddress(address);
-              mapRef.current?.animateToRegion(
-                {
-                  latitude: location.latitude,
-                  longitude: location.longitude,
-                  latitudeDelta: userRegionDelta.latitudeDelta,
-                  longitudeDelta: userRegionDelta.longitudeDelta,
-                },
-                1000,
-              );
-            } else {
-              ToastAndroid.show('Could not fetch location', ToastAndroid.LONG);
-            }
-          }
-        }
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoadingLocation(false);
-      }
-    };
-    initLocationSetup();
-  }, []); // ✅ run once on mount
-
-  useEffect(() => {
-    const updateAddress = async () => {
-      if (selectedCoords) {
-        const address = await getAddressFromCoords(
-          selectedCoords.latitude,
-          selectedCoords.longitude,
-        );
-        setCurrentAddress(address);
-      }
-    };
-    updateAddress();
-  }, [selectedCoords]);
-
-  const onRegionChangeComplete = (region: Region) => {
-    setSelectedCoords({
-      latitude: region.latitude,
-      longitude: region.longitude,
-    });
-  };
-
-  // ✅ Check if all required fields are filled
-  const isFormValid =
-    completeAddress.trim().length > 0 &&
-    addressState.trim().length > 0 &&
-    currentAddress.trim().length > 0;
 
   const renderPrediction = ({ item }: { item: Prediction }) => (
     <TouchableOpacity
@@ -402,8 +279,118 @@ function AddAddress({ navigation }: AppNavigation) {
     </TouchableOpacity>
   );
 
+  // ✅ Check permission and enable location on mount
+  useEffect(() => {
+    const initLocationSetup = async () => {
+      setLoadingLocation(true);
+      try {
+        const granted = await checkLocationPermission();
+        setHasLocationPermission(granted ?? false);
+        if (granted) {
+          // turn on GPS if not enabled
+          await turnOnLocation();
+          // then get coordinates
+          const location = await getCurrentLocation();
+          if (location) {
+            setSelectedCoords(location);
+            const address = await getAddressFromCoords(
+              location.latitude,
+              location.longitude,
+            );
+            setCurrentAddress(address);
+            mapRef.current?.animateToRegion(
+              {
+                latitude: location.latitude,
+                longitude: location.longitude,
+                latitudeDelta: initialRegion.latitudeDelta,
+                longitudeDelta: initialRegion.longitudeDelta,
+              },
+              1000,
+            );
+          } else {
+            ToastAndroid.show('Could not fetch location', ToastAndroid.LONG);
+          }
+        } else {
+          const newGranted = await requestLocationPermission();
+          setHasLocationPermission(newGranted);
+          if (newGranted) {
+            const location = await getCurrentLocation();
+            if (location) {
+              setSelectedCoords(location);
+              const address = await getAddressFromCoords(
+                location.latitude,
+                location.longitude,
+              );
+              setCurrentAddress(address);
+              mapRef.current?.animateToRegion(
+                {
+                  latitude: location.latitude,
+                  longitude: location.longitude,
+                  latitudeDelta: initialRegion.latitudeDelta,
+                  longitudeDelta: initialRegion.longitudeDelta,
+                },
+                1000,
+              );
+            } else {
+              ToastAndroid.show('Could not fetch location', ToastAndroid.LONG);
+            }
+          }
+        }
+      } catch (error) {
+      } finally {
+        setLoadingLocation(false);
+      }
+    };
+    initLocationSetup();
+  }, []); // ✅ run once on mount
+
+  useEffect(() => {
+    const updateAddress = async () => {
+      if (selectedCoords) {
+        setAddressLoading(true);
+        try {
+          const address = await getAddressFromCoords(
+            selectedCoords.latitude,
+            selectedCoords.longitude,
+          );
+          setCurrentAddress(address);
+        } catch (error) {
+          console.error('Address update error:', error);
+        } finally {
+          setAddressLoading(false);
+        }
+      }
+    };
+    updateAddress();
+  }, [selectedCoords]);
+
+  const onRegionChangeComplete = (region: Region) => {
+    setSelectedCoords({
+      latitude: region.latitude,
+      longitude: region.longitude,
+    });
+  };
+
+
+
+  // ✅ Check if all required fields are filled
+  const isFormValid =
+    completeAddress.trim().length > 0 &&
+    currentAddress.trim().length > 0;
+
+  const { deliveryId } = useAuth();
+  const { data: currentDelivery } = useDeliveryPartner(deliveryId!);
+  const { mutateAsync } = useUpdateDelivery(deliveryId!);
+
+  // Prefill form with delivery partner data
+  useEffect(() => {
+    if (currentDelivery) {
+      setCompleteAddress(currentDelivery.data.completeAddress || '');
+    }
+  }, [currentDelivery]);
+
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <StatusBar backgroundColor={COLORS.white} barStyle="dark-content" />
       {hasLocationPermission ? null : (
         <View
@@ -417,15 +404,16 @@ function AddAddress({ navigation }: AppNavigation) {
           </Text>
         </View>
       )}
+
       {/* Header */}
-      <View style={styles.header}>
+      <SafeAreaView style={styles.header}>
         <View style={styles.headerContent}>
           <TouchableOpacity style={styles.backButton}>
             <Text style={styles.backArrow}>←</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Confirm Your location</Text>
+          <Text style={styles.headerTitle}>Confirm delivery location</Text>
         </View>
-      </View>
+      </SafeAreaView>
       {/* Search Bar */}
       <View style={styles.searchContainer}>
         <TouchableOpacity style={styles.searchBar} onPress={handleSearchPress}>
@@ -453,21 +441,21 @@ function AddAddress({ navigation }: AppNavigation) {
             style={{ height: 100, width: 40 }}
           />
         </View>
-        {/* Use Current Location Button - inside map container */}
-        <View style={styles.currentLocationContainer}>
-          <TouchableOpacity
-            style={[
-              styles.currentLocationButton,
-              loadingLocation && styles.currentLocationButtonDisabled,
-            ]}
-            onPress={handleTurnOnLocation}
-            disabled={loadingLocation}>
-            <Text style={styles.locationIcon}>📍</Text>
-            <Text style={styles.currentLocationText}>
-              {loadingLocation ? 'Locating...' : 'Use current location'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+      </View>
+      {/* Use Current Location Button */}
+      <View style={styles.currentLocationContainer}>
+        <TouchableOpacity
+          style={[
+            styles.currentLocationButton,
+            loadingLocation && styles.currentLocationButtonDisabled,
+          ]}
+          onPress={handleTurnOnLocation}
+          disabled={loadingLocation}>
+          <Text style={styles.locationIcon}>📍</Text>
+          <Text style={styles.currentLocationText}>
+            {loadingLocation ? 'Locating...' : 'Use current location'}
+          </Text>
+        </TouchableOpacity>
       </View>
       {/* Delivery Address Info */}
       <View style={styles.deliveryInfo}>
@@ -475,12 +463,26 @@ function AddAddress({ navigation }: AppNavigation) {
         <View style={styles.addressContainer}>
           <Text style={styles.locationPin}>📍</Text>
           <View style={styles.addressTextContainer}>
-            <Text style={styles.addressTitle}>
-              {currentAddress.split(',')[0] || 'Unknown'}
-            </Text>
-            <Text style={styles.addressSubtitle}>
-              {currentAddress.split(',').slice(1).join(', ') || ''}
-            </Text>
+            {addressLoading ? (
+              <Text style={styles.addressTitle}>Loading...</Text>
+            ) : (
+              <>
+                <Text
+                  style={styles.addressTitle}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {currentAddress.split(',')[0] || 'Unknown'}
+                </Text>
+                <Text
+                  style={styles.addressSubtitle}
+                  numberOfLines={2}
+                  ellipsizeMode="tail"
+                >
+                  {currentAddress.split(',').slice(1).join(', ') || ''}
+                </Text>
+              </>
+            )}
           </View>
           <TouchableOpacity>
             <Text style={styles.changeText} onPress={handleChangePress}>
@@ -523,7 +525,11 @@ function AddAddress({ navigation }: AppNavigation) {
               {/* Current Location Display */}
               <View style={styles.currentAddressSection}>
                 <View style={styles.currentAddressContainer}>
-                  <Text style={styles.currentAddress}>{currentAddress}</Text>
+                  {addressLoading ? (
+                    <Text style={styles.currentAddress}>Loading...</Text>
+                  ) : (
+                    <Text style={styles.currentAddress}>{currentAddress}</Text>
+                  )}
                   <TouchableOpacity
                     style={styles.changeButton}
                     onPress={handleChangePress}>
@@ -544,13 +550,6 @@ function AddAddress({ navigation }: AppNavigation) {
                   placeholderTextColor={COLORS.muted}
                   multiline
                 />
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="State *"
-                  value={addressState}
-                  onChangeText={setAddressState}
-                  placeholderTextColor={COLORS.muted}
-                />
               </View>
               {/* Confirm Button */}
               <TouchableOpacity
@@ -561,25 +560,29 @@ function AddAddress({ navigation }: AppNavigation) {
                 ]}
                 disabled={!isFormValid}
                 onPress={async () => {
-                  setFormSubmitting(true);
+                  if (!isFormValid) return;
                   try {
-                    await updateDeliveryPartner(
-                      deliveryId || '2',
-                      {
-                        completeAddress,
-                        mainAddress: currentAddress,
-                        state: addressState,
-                        longitude: selectedCoords?.longitude,
-                        latitude: selectedCoords?.latitude,
-                        status: "PENDING"
-                      })
+                    setFormSubmitting(true);
+                    const payload: Partial<UpdateDeliveryPartnerData> = {
+                      mainAddress: currentAddress || 'Unknown',
+                      completeAddress,
+                      state: 'Jharkhand',
+                    };
+                    if (currentDelivery?.data?.status === 'ADDRESS_NOT_FILLED') {
+                      payload.status = "PENDING";
+                    }
+                    await mutateAsync(payload);
+                    if (payload.status === 'ADDRESS_NOT_FILLED') {
+                      navigation.reset({ index: 0, routes: [{ name: 'Address' }] });
+                    } else {
+                      navigation.goBack();
+                    }
                   } catch (error) {
-                    console.log(error);
+                    ErrorMessage(error as AxiosError | Error);
                   } finally {
                     setFormSubmitting(false);
-                    closeBottomSheet();
-                    navigation.reset({ index: 0, routes: [{ name: 'ProfileStatus' }] });
                   }
+                  closeBottomSheet();
                 }}>
                 <Text
                   style={[
@@ -595,7 +598,7 @@ function AddAddress({ navigation }: AppNavigation) {
         </View>
       </Modal>
 
-      {/* Google Places Search Modal - Now Ola Maps */}
+      {/* Google Places Search Modal */}
       <Modal
         visible={showSearchModal}
         transparent={true}
@@ -626,7 +629,7 @@ function AddAddress({ navigation }: AppNavigation) {
                 autoCorrect={false}
               />
               {loadingSearch && (
-                <RNActivityIndicator
+                <ActivityIndicator
                   style={styles.searchLoader}
                   size="small"
                   color={COLORS.primary}
@@ -671,28 +674,29 @@ function AddAddress({ navigation }: AppNavigation) {
                 <Text style={styles.noResultsText}>No locations found</Text>
               </View>
             )}
-            {/* Ola Maps Attribution */}
-            <View style={styles.attribution}>
+            {/* Ola Attribution */}
+            <View style={styles.olaAttribution}>
               <Text style={styles.poweredByText}>powered by </Text>
               <Text style={styles.olaText}>Ola Maps</Text>
             </View>
           </SafeAreaView>
         </View>
       </Modal>
-      {loadingLocation && (
+      {(loadingLocation || addressLoading) && (
         <View style={styles.loadingOverlay}>
           <View style={styles.loadingBox}>
-            <RNActivityIndicator size="large" color={COLORS.primary} />
+            <LoadingOverlay visible={loadingLocation || addressLoading} />
           </View>
         </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.white,
   },
   header: {
     backgroundColor: COLORS.white,
@@ -747,7 +751,7 @@ const styles = StyleSheet.create({
   },
   currentLocationContainer: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 200,
     left: 16,
     right: 16,
     alignItems: 'center',
@@ -783,6 +787,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: '#e0e0e0',
+    height: 100,
   },
   deliveryLabel: {
     fontSize: 12,
@@ -793,6 +798,7 @@ const styles = StyleSheet.create({
   addressContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
   },
   locationPin: {
     fontSize: 16,
@@ -800,7 +806,6 @@ const styles = StyleSheet.create({
   },
   addressTextContainer: {
     flex: 1,
-    width: '70%',
     marginRight: 8,
   },
   addressTitle: {
@@ -873,61 +878,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     marginTop: 8,
   },
-  receiverSection: {
-    marginBottom: 24,
-  },
-  sectionLabel: {
-    fontSize: 14,
-    color: COLORS.muted,
-    marginBottom: 12,
-  },
-  receiverDetails: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  phoneIcon: {
-    fontSize: 16,
-    marginRight: 12,
-  },
-  receiverText: {
-    flex: 1,
-    fontSize: 16,
-    color: COLORS.textPrimary,
-  },
-  chevron: {
-    fontSize: 18,
-    color: '#ccc',
-  },
-  tagSection: {
-    marginBottom: 24,
-  },
-  tagContainer: {
-    flexDirection: 'row',
-    paddingVertical: 4,
-  },
-  tagButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    backgroundColor: COLORS.white,
-    marginRight: 12, // ✅ add spacing between tags
-  },
-  tagButtonSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.secondary,
-  },
-  tagText: {
-    fontSize: 14,
-    color: COLORS.muted,
-  },
-  tagTextSelected: {
-    color: COLORS.primary,
-  },
   currentAddressSection: {
     marginBottom: 24,
   },
@@ -984,7 +934,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-
   confirmButtonSubmitting: {
     backgroundColor: 'rgba(135,25,198,0.6)',
     paddingVertical: 16,
@@ -992,7 +941,6 @@ const styles = StyleSheet.create({
   confirmButtonDisabled: {
     backgroundColor: 'rgba(135,25,198,0.3)',
   },
-
   confirmButtonTextDisabled: {
     color: COLORS.white,
     opacity: 0.6,
@@ -1086,6 +1034,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 14,
   },
+  searchModalContent: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
   resultsList: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1116,14 +1068,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.muted,
   },
-  attribution: {
+  olaAttribution: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 20,
     backgroundColor: COLORS.white,
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
   },
   poweredByText: {
     fontSize: 12,
@@ -1132,7 +1082,7 @@ const styles = StyleSheet.create({
   olaText: {
     fontSize: 12,
     color: '#00A870',
-    fontWeight: '600',
+    fontWeight: '500',
   },
   loadingOverlay: {
     position: 'absolute',
@@ -1155,4 +1105,12 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
+
 export default AddAddress;
+
+const initialRegion: Region = {
+  latitude: 23.374006327619544,
+  longitude: 85.28834426881085,
+  latitudeDelta: 0.0001,
+  longitudeDelta: 0.0020,
+};

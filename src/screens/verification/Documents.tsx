@@ -391,7 +391,7 @@ const DocumentVerification = ({
           <View
             style={styles.completeButton}
             onTouchEnd={() =>
-              navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] })
+              navigation.goBack()
             }>
             <Text style={styles.completeButtonText}>
               🎉 Complete Verification & Continue

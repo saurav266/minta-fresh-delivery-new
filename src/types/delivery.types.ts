@@ -114,7 +114,6 @@ export interface DeliveryPartnerWallet {
   balance: string;
   currency: string;
   isLocked: boolean;
-  transactions: DeliveryPartnerWalletTransaction[];
   createdAt: string;
   updatedAt: string;
 }
@@ -143,9 +142,8 @@ export interface DeliveryPartner {
   latitude?: number;
   fcmToken?: string;
   bankAccounts?: DeliveryPartnerBankAccount[];
-  payouts?: DeliveryPartnerPayout[];
   documents?: DeliveryPartnerDocument | null;
-  DeliveryPartnerWallet?: DeliveryPartnerWallet[];
+  DeliveryPartnerWallet?: DeliveryPartnerWallet | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -153,6 +151,8 @@ export interface DeliveryPartner {
 export type UpdateDeliveryPartnerData = Omit<DeliveryPartner, "image"> & {
   image: string | null;
 };
+
+
 
 // ---- API RESPONSE TYPES ----
 

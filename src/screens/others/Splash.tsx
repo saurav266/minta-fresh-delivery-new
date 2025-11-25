@@ -1,6 +1,12 @@
 import notifee, { AndroidImportance } from '@notifee/react-native';
 import { getApp } from '@react-native-firebase/app';
-import { getMessaging, getToken, onMessage, requestPermission, setBackgroundMessageHandler } from '@react-native-firebase/messaging';
+import {
+  getMessaging,
+  getToken,
+  onMessage,
+  requestPermission,
+  setBackgroundMessageHandler,
+} from '@react-native-firebase/messaging';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
@@ -25,22 +31,24 @@ const Splash = () => {
   const navigation = useNavigation<NavigationProps>();
   const { isAuthenticated, deliveryId, token } = useAuth();
 
+  console.log({ isAuthenticated, deliveryId, token });
+
   const [showPermissionPopup, setShowPermissionPopup] = useState(false);
 
-  // ✅ Check both permissions
-  const checkPermissions = async () => {
-    const locationGranted = await checkLocationPermission();
-    const notificationGranted = await checkNotificationPermission();
+  // ------------------------------------------------------------
+  // PERMISSION HANDLING
+  // ------------------------------------------------------------
 
-    if (locationGranted && notificationGranted) {
-      return true;
-    } else {
-      setShowPermissionPopup(true);
-      return false;
-    }
+  const checkPermissions = async () => {
+    const location = await checkLocationPermission();
+    const notification = await checkNotificationPermission();
+
+    if (location && notification) return true;
+
+    setShowPermissionPopup(true);
+    return false;
   };
 
-  // 📍 LOCATION permission check
   const checkLocationPermission = async () => {
     try {
       const granted = await PermissionsAndroid.check(
@@ -57,6 +65,7 @@ const Splash = () => {
           buttonNegative: 'Deny',
         }
       );
+
       return result === PermissionsAndroid.RESULTS.GRANTED;
     } catch (err) {
       console.warn('Location permission error:', err);
@@ -64,10 +73,10 @@ const Splash = () => {
     }
   };
 
-  // 🔔 NOTIFICATION permission check (Android 13+)
   const checkNotificationPermission = async () => {
     try {
-      if (typeof Platform.Version === 'number' && Platform.Version < 33) return true; // auto-granted before Android 13
+      if (typeof Platform.Version === 'number' && Platform.Version < 33)
+        return true;
 
       const granted = await PermissionsAndroid.check(
         PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
@@ -83,6 +92,7 @@ const Splash = () => {
           buttonNegative: 'Deny',
         }
       );
+
       return result === PermissionsAndroid.RESULTS.GRANTED;
     } catch (err) {
       console.warn('Notification permission error:', err);
@@ -90,19 +100,39 @@ const Splash = () => {
     }
   };
 
-  // 🚀 Navigation logic
+  // ------------------------------------------------------------
+  // UPDATED NAVIGATION FLOW (EXACTLY LIKE VENDOR SPLASH)
+  // ------------------------------------------------------------
+
+  const handleNavigationFlow = async () => {
+    const allowed = await checkPermissions();
+    if (!allowed) return;
+
+    // 1️⃣ If fully authenticated → directly home
+    if (isAuthenticated) {
+      navigation.reset({ index: 0, routes: [{ name: 'BottomTab' }] });
+      return;
+    }
+
+    // 2️⃣ If token + ID exists but not authenticated → go to setup screen
+    if (deliveryId && token && !isAuthenticated) {
+      navigation.reset({ index: 0, routes: [{ name: 'ProfileStatus' }] });
+      return;
+    }
+
+    // 3️⃣ Otherwise → login
+    navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+  };
+
+  // ------------------------------------------------------------
+  // EXECUTION ON SPLASH LOAD
+  // ------------------------------------------------------------
+
   useEffect(() => {
     const timeout = setTimeout(async () => {
-      if (!isAuthenticated || !deliveryId || !token) {
-        navigation.navigate('Login');
-      } else {
-        const allowed = await checkPermissions();
-        if (allowed) {
-          await setupFirebaseMessaging();
-          navigation.navigate('BottomTab');
-        }
-      }
-    }, 2000);
+      await setupFirebaseMessaging();
+      await handleNavigationFlow();
+    }, 3000);
 
     const app = getApp();
     const messagingInstance = getMessaging(app);
@@ -114,75 +144,64 @@ const Splash = () => {
     return unsubscribe;
   }, [isAuthenticated, deliveryId, token]);
 
+  // ------------------------------------------------------------
+  // OPEN SETTINGS
+  // ------------------------------------------------------------
 
-  // ⚙️ Open App Settings when user taps "Allow Permissions"
   const handleOpenSettings = async () => {
-    const locationGranted = await checkLocationPermission();
-    const notificationGranted = await checkNotificationPermission();
+    const loc = await checkLocationPermission();
+    const noti = await checkNotificationPermission();
 
-    if (locationGranted && notificationGranted) {
+    if (loc && noti) {
       setShowPermissionPopup(false);
-      navigation.navigate('BottomTab');
+      await handleNavigationFlow();
     } else {
-      setShowPermissionPopup(false);
       await Linking.openSettings();
       setShowPermissionPopup(true);
     }
   };
 
-  // 🔥 Firebase FCM setup
-  // 🔥 Firebase FCM setup (v22+ modular syntax)
+  // ------------------------------------------------------------
+  // FCM SETUP
+  // ------------------------------------------------------------
+
   const setupFirebaseMessaging = async () => {
     try {
-      const app = getApp(); // Get your default Firebase app
+      const app = getApp();
       const messagingInstance = getMessaging(app);
 
-      // 🔐 Request permission
       const authStatus = await requestPermission(messagingInstance);
       console.log('🔐 FCM permission status:', authStatus);
 
-      // ✅ Get FCM token (modular API)
       const fcmToken = await getToken(messagingInstance);
       console.log('✅ FCM Token:', fcmToken);
 
-      // 🔔 Setup Notifee channel
       await notifee.createChannel({
         id: 'default',
         name: 'Default Channel',
         importance: AndroidImportance.HIGH,
       });
 
-      // Optionally send token to backend
       if (deliveryId) await updateDeliveryPartner(deliveryId, { fcmToken });
 
-      // 📩 Foreground listener
       onMessage(messagingInstance, async (remoteMessage) => {
-        console.log('📩 Foreground FCM:', remoteMessage);
-
-        // Show a Notifee notification
         await notifee.displayNotification({
           title: remoteMessage.notification?.title || 'New Notification',
           body: remoteMessage.notification?.body || '',
           android: {
             channelId: 'default',
-            pressAction: {
-              id: 'default',
-            },
+            pressAction: { id: 'default' },
           },
         });
       });
 
-      // 📬 Background listener (killed/background state)
       setBackgroundMessageHandler(messagingInstance, async (remoteMessage) => {
-        console.log('📬 Background FCM:', remoteMessage);
         await notifee.displayNotification({
           title: remoteMessage.notification?.title || 'New Notification',
           body: remoteMessage.notification?.body || '',
           android: {
             channelId: 'default',
-            pressAction: {
-              id: 'default',
-            },
+            pressAction: { id: 'default' },
           },
         });
       });
@@ -192,17 +211,18 @@ const Splash = () => {
     }
   };
 
+  // ------------------------------------------------------------
+  // UI
+  // ------------------------------------------------------------
 
   return (
     <View style={styles.container}>
-      {/* Splash Logo */}
       <Image
         source={require('../../assets/logo/LOGO.png')}
         style={styles.logo}
         resizeMode="contain"
       />
 
-      {/* 🚨 Custom Popup */}
       <Modal visible={showPermissionPopup} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
@@ -225,7 +245,10 @@ const Splash = () => {
   );
 };
 
-// 💅 Styles
+// ------------------------------------------------------------
+// STYLES
+// ------------------------------------------------------------
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
