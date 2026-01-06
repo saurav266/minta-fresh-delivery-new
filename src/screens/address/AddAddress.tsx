@@ -32,6 +32,7 @@ import { ErrorMessage } from '../../utils/utils';
 import { LoadingOverlay } from '../../components/loader/Loading';
 import { AppNavigation } from '../../types/type';
 import { UpdateDeliveryPartnerData } from '../../types/delivery.types';
+import { updateDeliveryPartner } from '../../services/delivery.service';
 
 const { height, width } = Dimensions.get('window');
 const OLA_API_KEY = 'AbLgb9uuCk5EsknyN9nd1hol4dk85ehUH7izgU1e';
@@ -379,8 +380,9 @@ function AddAddress({ navigation }: AppNavigation) {
     currentAddress.trim().length > 0;
 
   const { deliveryId } = useAuth();
-  const { data: currentDelivery } = useDeliveryPartner(deliveryId!);
-  const { mutateAsync } = useUpdateDelivery(deliveryId!);
+  const { data: currentDelivery, refetch } = useDeliveryPartner(deliveryId!);
+
+  console.log('currentDelivery', currentDelivery);
 
   // Prefill form with delivery partner data
   useEffect(() => {
@@ -571,9 +573,10 @@ function AddAddress({ navigation }: AppNavigation) {
                     if (currentDelivery?.data?.status === 'ADDRESS_NOT_FILLED') {
                       payload.status = "PENDING";
                     }
-                    await mutateAsync(payload);
-                    if (payload.status === 'ADDRESS_NOT_FILLED') {
-                      navigation.reset({ index: 0, routes: [{ name: 'Address' }] });
+                    await updateDeliveryPartner(deliveryId!, payload);
+                    refetch();
+                    if (currentDelivery?.data?.status === 'ADDRESS_NOT_FILLED') {
+                      navigation.reset({ index: 0, routes: [{ name: 'ProfileStatus' }] });
                     } else {
                       navigation.goBack();
                     }

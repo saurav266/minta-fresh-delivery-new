@@ -80,6 +80,7 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
   };
 
   const handleLogin = async () => {
+    console.log({ phoneNumber });
     setLoading(true);
     try {
       if (phoneNumber.length === 10) {
@@ -106,7 +107,7 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
 
       <View style={styles.container}>
         {/* Green Background Section with Image */}

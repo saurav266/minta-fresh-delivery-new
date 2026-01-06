@@ -12,7 +12,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
-import { RootStackParamList } from '../../types/type';
+import { AppNavigation, RootStackParamList } from '../../types/type';
 import { updateDeliveryPartner } from '../../services/delivery.service';
 import { useAuth } from '../../context/AuthContext';
 import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
@@ -24,17 +24,16 @@ const LIGHT_THEME_COLOR = '#F3E8F9';
 
 type VehicleType = 'BIKE' | 'CAR' | 'EV' | 'CYCLE';
 
-const VehicleSelection = () => {
-  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+const VehicleSelection = ({ navigation }: AppNavigation) => {
   const [selectedVehicle, setSelectedVehicle] = useState<VehicleType | null>(null);
   const [loading, setLoading] = useState(false);
   const { deliveryId } = useAuth();
-  const { data: currentDelivery, isLoading: fetchLoading } = useDeliveryPartner(deliveryId as string);
+  const { data: currentDelivery, isLoading: fetchLoading, refetch } = useDeliveryPartner(deliveryId as string);
   const insets = useSafeAreaInsets();
 
   const vehicleOptions: { type: VehicleType; title: string; icon: string; subtitle: string }[] = [
     { type: 'BIKE', title: 'Motorbike', icon: 'motorbike', subtitle: 'Standard two-wheeler' },
-    { type: 'CAR', title: 'Car', icon: 'car', subtitle: 'Four-wheeler delivery' },
+    // { type: 'CAR', title: 'Car', icon: 'car', subtitle: 'Four-wheeler delivery' },
     { type: 'EV', title: 'Electric', icon: 'car-electric', subtitle: 'Eco-friendly vehicle' },
     { type: 'CYCLE', title: 'Bicycle', icon: 'bicycle', subtitle: 'For short distances' },
   ];
@@ -50,6 +49,7 @@ const VehicleSelection = () => {
   };
 
   const handleNext = async () => {
+    console.log('Selected Vehicle:', selectedVehicle);
     if (!selectedVehicle) return;
     setLoading(true);
     try {
@@ -59,8 +59,12 @@ const VehicleSelection = () => {
       }
 
       await updateDeliveryPartner(deliveryId!, payload);
-      if (payload.status === 'ADDRESS_NOT_FILLED') {
-        navigation.reset({ index: 0, routes: [{ name: 'Address' }] });
+      refetch();
+      if (currentDelivery?.data?.status === 'VEHICLE_CHOOSE_NOT_DONE') {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'AddAddress' }],
+        });
       } else {
         navigation.goBack();
       }

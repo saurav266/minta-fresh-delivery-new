@@ -8,7 +8,8 @@ import {
   StyleSheet,
   StatusBar,
   Switch,
-  Dimensions, // Imported to help center offline content
+  Dimensions,
+  RefreshControl, // Imported to help center offline content
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -79,7 +80,11 @@ const DeliveryPartnerApp = () => {
 
   const user = useAuth();
 
-  const {data: deliveryPartner} = useDeliveryPartner(user.deliveryId!);
+  const {data: deliveryPartner, refetch, isLoading} = useDeliveryPartner(user.deliveryId!);
+
+  const handleRefresh = () => {
+    refetch();
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -109,6 +114,12 @@ const DeliveryPartnerApp = () => {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={handleRefresh}
+          />
+        }
       >
         {/* Online/Offline Toggle Card */}
         <View style={[styles.statusCard, !isOnline && styles.statusCardOffline]}>

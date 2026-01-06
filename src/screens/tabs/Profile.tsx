@@ -9,6 +9,7 @@ import {
     Image,
     Switch,
     Dimensions,
+    RefreshControl,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
@@ -148,7 +149,7 @@ const Account = ({ navigation }: AppNavigation) => {
 
     const { deliveryId, logout } = useAuth();
     console.log({ deliveryId });
-    const { data: currentDelivery, isLoading, isError, error } = useDeliveryPartner(deliveryId as string);
+    const { data: currentDelivery, isLoading, isError, error, refetch } = useDeliveryPartner(deliveryId as string);
 
     console.log({ currentDelivery, isLoading, isError, error });
 
@@ -176,6 +177,9 @@ const Account = ({ navigation }: AppNavigation) => {
                     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
                     { useNativeDriver: true }
                 )}
+                refreshControl={
+                    <RefreshControl refreshing={isLoading} onRefresh={refetch} />
+                }
             >
                 {/* Top Navigation */}
                 <View style={styles.topNav}>

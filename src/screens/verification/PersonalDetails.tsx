@@ -21,7 +21,7 @@ import { RootStackParamList } from '../../types/type';
 import { COLORS } from '../../themes/theme';
 import { updateDeliveryPartner } from '../../services/delivery.service';
 import { useAuth } from '../../context/AuthContext';
-import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
+import { useDeliveryPartner, useUpdateDelivery } from '../../hooks/useDeliveryPartner';
 
 const PersonalDetails = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -30,7 +30,7 @@ const PersonalDetails = () => {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { deliveryId } = useAuth();
-  const { data: currentDelivery, isLoading } = useDeliveryPartner(deliveryId as string);
+  const { data: currentDelivery, isLoading, refetch } = useDeliveryPartner(deliveryId as string);
 
   const handleImageUpload = async () => {
     try {
@@ -72,16 +72,17 @@ const PersonalDetails = () => {
         type: 'image/jpeg',
       };
 
-      const { data } = await updateDeliveryPartner(deliveryId!, payload, image);
+      await updateDeliveryPartner(deliveryId!, payload, image);
+      refetch();
 
-      if (data.status === 'PERSONAL_DETAILS_NOT_FILLED') {
+      if (currentDelivery?.data.status === 'PERSONAL_DETAILS_NOT_FILLED') {
         navigation.reset({ index: 0, routes: [{ name: 'Documents' }] });
       } else {
         navigation.goBack();
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error in handleNext:', error);
-      Alert.alert('Error', 'Failed to save your details. Please try again.');
+      Alert.alert('Error', error?.response?.data?.message || 'Failed to save your details. Please try again.');
     } finally {
       setLoading(false);
     }

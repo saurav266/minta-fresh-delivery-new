@@ -91,7 +91,7 @@ const MyOrdersScreen = () => {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
-            <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+            <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
             {/* Header */}
             <View style={styles.header}>

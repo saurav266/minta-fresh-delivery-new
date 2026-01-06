@@ -27,7 +27,7 @@ const CitySelection = () => {
   const [city] = useState('Ranchi');
   const [loading, setLoading] = useState(false);
   const { deliveryId } = useAuth();
-  const { data: currentDelivery } = useDeliveryPartner(deliveryId as string);
+  const { data: currentDelivery, refetch } = useDeliveryPartner(deliveryId as string);
 
   const handleNext = async () => {
     try {
@@ -39,6 +39,9 @@ const CitySelection = () => {
           city,
           status: 'PERSONAL_DETAILS_NOT_FILLED',
         });
+
+        // invalidate the delivery partner cache
+        refetch();
 
         if (response.success) {
           navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });

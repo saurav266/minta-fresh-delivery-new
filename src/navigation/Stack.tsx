@@ -24,7 +24,7 @@ export default function StackNavigation() {
     <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
         // initialRouteName='BottomTab'
-      
+
         screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Splash" component={Splash} />
         <Stack.Screen name="Login" component={Login} />
@@ -37,11 +37,11 @@ export default function StackNavigation() {
         <Stack.Screen name='Documents' component={Documents} />
         <Stack.Screen name='VehicleSelection' component={VehicleSelection} />
         <Stack.Screen name='AddAddress' component={AddressScreen} />
-        
-        <Stack.Screen name="BottomTab" component={BottomTab} />
-        
 
-         {/* <Stack.Screen name='select_your_location' component={SelectYourLocation} options={{headerShown: true}} />
+        <Stack.Screen name="BottomTab" component={BottomTab} />
+
+
+        {/* <Stack.Screen name='select_your_location' component={SelectYourLocation} options={{headerShown: true}} />
 
 
         <Stack.Screen name='Cart' component={Cart} />
