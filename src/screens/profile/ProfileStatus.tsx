@@ -85,6 +85,9 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
       case 'VEHICLE_CHOOSE_NOT_DONE':
         navigation.reset({ index: 0, routes: [{ name: 'VehicleSelection' }] });
         break;
+      case 'DELIVERY_BAG_NOT_PURCHASED':
+        navigation.reset({ index: 0, routes: [{ name: 'DeliveryBagPurchase' }] });
+        break;
       case 'ADDRESS_NOT_FILLED':
         navigation.reset({ index: 0, routes: [{ name: 'AddAddress' }] });
         break;
@@ -255,6 +258,11 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
               icon="motorbike"
               title="Update Vehicle Info"
               onPress={() => navigation.navigate('VehicleSelection')}
+            />
+            <ActionItem
+              icon="shopping"
+              title="Purchase Delivery Bag"
+              onPress={() => navigation.navigate('DeliveryBagPurchase')}
             />
           </View>
 

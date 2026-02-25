@@ -12,6 +12,7 @@ import CityeSelection from '../screens/verification/CityeSelection';
 import Documents from '../screens/verification/Documents';
 import PersonalDetails from '../screens/verification/PersonalDetails';
 import VehicleSelection from '../screens/verification/VehicleSelection';
+import DeliveryBagPurchase from '../screens/verification/DeliveryBagPurchase';
 import { RootStackParamList } from '../types/type';
 import BottomTab from './Bottom';
 import { navigationRef } from '../helpers/navigationService';
@@ -37,6 +38,7 @@ export default function StackNavigation() {
         <Stack.Screen name='Documents' component={Documents} />
         <Stack.Screen name='VehicleSelection' component={VehicleSelection} />
         <Stack.Screen name='AddAddress' component={AddressScreen} />
+        <Stack.Screen name='DeliveryBagPurchase' component={DeliveryBagPurchase} />
 
         <Stack.Screen name="BottomTab" component={BottomTab} />
 

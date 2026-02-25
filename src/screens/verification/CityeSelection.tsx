@@ -1,67 +1,134 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
   Text,
   TouchableOpacity,
-  TextInput,
   ActivityIndicator,
   Alert,
   StatusBar,
-  Dimensions,
   Platform,
+  FlatList,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { RootStackParamList } from '../../types/type';
 import { COLORS } from '../../themes/theme';
-import { updateDeliveryPartner } from '../../services/delivery.service';
 import { useAuth } from '../../context/AuthContext';
 import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
-
-const { width } = Dimensions.get('window');
+import {
+  useCities,
+  useAreasByCity,
+  updateWorkLocationApi,
+  type City,
+  type Area,
+} from '../../api/hooks/useWorkLocation';
+import { useQueryClient } from '@tanstack/react-query';
 
 const CitySelection = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
-  const [city] = useState('Ranchi');
-  const [loading, setLoading] = useState(false);
   const { deliveryId } = useAuth();
   const { data: currentDelivery, refetch } = useDeliveryPartner(deliveryId as string);
+  const queryClient = useQueryClient();
+
+  const [selectedCity, setSelectedCity] = useState<City | null>(null);
+  const [selectedArea, setSelectedArea] = useState<Area | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Fetch cities
+  const { data: citiesData, isLoading: citiesLoading } = useCities();
+  const cities = citiesData?.data ?? [];
+
+  // Fetch areas when city is selected
+  const { data: areasData, isLoading: areasLoading } = useAreasByCity(
+    selectedCity ? selectedCity.id : null,
+  );
+  const areas = areasData?.data ?? [];
+
+  // Reset area when city changes
+  useEffect(() => {
+    setSelectedArea(null);
+  }, [selectedCity?.id]);
 
   const handleNext = async () => {
+    if (!selectedCity || !selectedArea) {
+      Alert.alert('Selection Required', 'Please select both a city and an area to continue.');
+      return;
+    }
+
     try {
-      setLoading(true);
-      const update = currentDelivery?.data.status === "NEW";
+      setSubmitting(true);
 
-      if (update) {
-        const response = await updateDeliveryPartner(deliveryId || '2', {
-          city,
-          status: 'PERSONAL_DETAILS_NOT_FILLED',
-        });
+      const response = await updateWorkLocationApi(selectedCity.id, selectedArea.id);
 
-        // invalidate the delivery partner cache
+      if (response.success) {
+        // Invalidate both caches
+        queryClient.invalidateQueries({ queryKey: ['work-location'] });
         refetch();
-
-        if (response.success) {
-          navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });
-        } else {
-          Alert.alert('Update Failed', response.message || 'Something went wrong');
-        }
+        navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });
       } else {
-        navigation.goBack();
+        Alert.alert('Update Failed', response.message || 'Something went wrong');
       }
     } catch (error) {
       console.error('❌ Error in handleNext:', error);
-      Alert.alert('Error', 'Failed to update city. Please try again.');
+      Alert.alert('Error', 'Failed to update work location. Please try again.');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
+  };
+
+  const isButtonDisabled = !selectedCity || !selectedArea || submitting;
+
+  const renderCityItem = ({ item }: { item: City }) => {
+    const isSelected = selectedCity?.id === item.id;
+    return (
+      <TouchableOpacity
+        style={[styles.selectionItem, isSelected && styles.selectionItemActive]}
+        onPress={() => setSelectedCity(item)}
+        activeOpacity={0.7}
+      >
+        <View style={[styles.radioOuter, isSelected && styles.radioOuterActive]}>
+          {isSelected && <View style={styles.radioInner} />}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.selectionItemText, isSelected && styles.selectionItemTextActive]}>
+            {item.name}
+          </Text>
+          {item.state && (
+            <Text style={styles.selectionItemSub}>{item.state}, {item.country}</Text>
+          )}
+        </View>
+        {isSelected && <Icon name="check-circle" size={22} color={COLORS.primary} />}
+      </TouchableOpacity>
+    );
+  };
+
+  const renderAreaItem = ({ item }: { item: Area }) => {
+    const isSelected = selectedArea?.id === item.id;
+    return (
+      <TouchableOpacity
+        style={[styles.selectionItem, isSelected && styles.selectionItemActive]}
+        onPress={() => setSelectedArea(item)}
+        activeOpacity={0.7}
+      >
+        <View style={[styles.radioOuter, isSelected && styles.radioOuterActive]}>
+          {isSelected && <View style={styles.radioInner} />}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.selectionItemText, isSelected && styles.selectionItemTextActive]}>
+            {item.name}
+          </Text>
+        </View>
+        {isSelected && <Icon name="check-circle" size={22} color={COLORS.primary} />}
+      </TouchableOpacity>
+    );
   };
 
   return (
     <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
       <View style={styles.container}>
 
         {/* 1. TOP CURVED BACKGROUND */}
@@ -74,13 +141,13 @@ const CitySelection = () => {
               >
                 <Icon name="arrow-left" size={24} color={COLORS.primary} />
               </TouchableOpacity>
-              <Text style={styles.headerTitle}>Location</Text>
+              <Text style={styles.headerTitle}>Work Location</Text>
               <View style={{ width: 40 }} />
             </View>
 
             <View style={styles.bannerContent}>
               <Text style={styles.bannerTitle}>Where are you{'\n'}delivering today?</Text>
-              <Text style={styles.bannerSubtitle}>Select your operation base.</Text>
+              <Text style={styles.bannerSubtitle}>Select your city and work area.</Text>
             </View>
           </SafeAreaView>
 
@@ -89,54 +156,83 @@ const CitySelection = () => {
         </View>
 
         {/* 2. MAIN CONTENT AREA */}
-        <View style={styles.contentContainer}>
-
-          {/* Floating City Card */}
+        <ScrollView
+          style={styles.contentContainer}
+          contentContainerStyle={{ paddingBottom: 20 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Step 1: City Selection */}
           <View style={styles.floatingCard}>
             <View style={styles.cardHeader}>
-              <Text style={styles.cardLabel}>SELECTED CITY</Text>
-              <Icon name="check-decagram" size={20} color={COLORS.primary} />
-            </View>
-
-            <View style={styles.cityRow}>
-              <View style={styles.iconCircle}>
-                <Icon name="city" size={28} color={COLORS.primary} />
+              <View style={styles.stepBadge}>
+                <Text style={styles.stepBadgeText}>Step 1</Text>
               </View>
-              <View style={styles.cityInfo}>
-                <Text style={styles.cityText}>{city}</Text>
-                <Text style={styles.stateText}>Jharkhand, India</Text>
+              <Text style={styles.cardLabel}>SELECT YOUR CITY</Text>
+            </View>
+
+            {citiesLoading ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={styles.loadingText}>Loading cities...</Text>
               </View>
-            </View>
-
-            <View style={styles.separator} />
-
-            <View style={styles.statusRow}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>Currently Active</Text>
-            </View>
+            ) : cities.length === 0 ? (
+              <Text style={styles.emptyText}>No cities available at the moment.</Text>
+            ) : (
+              <FlatList
+                data={cities}
+                renderItem={renderCityItem}
+                keyExtractor={(item) => item.id.toString()}
+                scrollEnabled={false}
+              />
+            )}
           </View>
+
+          {/* Step 2: Area Selection (visible only after city is selected) */}
+          {selectedCity && (
+            <View style={[styles.floatingCard, { marginTop: 20 }]}>
+              <View style={styles.cardHeader}>
+                <View style={styles.stepBadge}>
+                  <Text style={styles.stepBadgeText}>Step 2</Text>
+                </View>
+                <Text style={styles.cardLabel}>SELECT YOUR AREA</Text>
+              </View>
+
+              {areasLoading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                  <Text style={styles.loadingText}>Loading areas...</Text>
+                </View>
+              ) : areas.length === 0 ? (
+                <Text style={styles.emptyText}>No areas available for {selectedCity.name}.</Text>
+              ) : (
+                <FlatList
+                  data={areas}
+                  renderItem={renderAreaItem}
+                  keyExtractor={(item) => item.id.toString()}
+                  scrollEnabled={false}
+                />
+              )}
+            </View>
+          )}
 
           {/* Info Section */}
           <View style={styles.infoSection}>
             <Icon name="information-outline" size={20} color={COLORS.textSecondary} />
             <Text style={styles.infoText}>
-              We are expanding rapidly. New cities will be added to the network soon.
+              We are expanding rapidly. New cities and areas will be added to the network soon.
             </Text>
           </View>
-
-          {/* Hidden Input */}
-          <TextInput value={city} editable={false} style={{ height: 0, opacity: 0 }} />
-        </View>
+        </ScrollView>
 
         {/* 3. BOTTOM ACTION BAR */}
         <View style={styles.bottomContainer}>
           <TouchableOpacity
-            style={[styles.mainButton, loading && { opacity: 0.8 }]}
+            style={[styles.mainButton, isButtonDisabled && { opacity: 0.5 }]}
             onPress={handleNext}
-            disabled={loading}
+            disabled={isButtonDisabled}
             activeOpacity={0.9}
           >
-            {loading ? (
+            {submitting ? (
               <ActivityIndicator color={COLORS.white} size="small" />
             ) : (
               <View style={styles.btnInner}>
@@ -161,8 +257,8 @@ const styles = StyleSheet.create({
   /* Top Section */
   topBackground: {
     backgroundColor: COLORS.primary,
-    height: '45%', // Takes up top part of screen
-    borderBottomRightRadius: 60, // The curve effect
+    paddingBottom: 60,
+    borderBottomRightRadius: 60,
     paddingHorizontal: 20,
     position: 'relative',
     overflow: 'hidden',
@@ -171,7 +267,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -40,
     bottom: -20,
-    opacity: 0.15, // Watermark effect
+    opacity: 0.15,
   },
   header: {
     flexDirection: 'row',
@@ -194,13 +290,13 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   bannerContent: {
-    marginTop: 40,
+    marginTop: 30,
   },
   bannerTitle: {
-    fontSize: 32,
+    fontSize: 28,
     color: COLORS.white,
     fontWeight: '800',
-    lineHeight: 40,
+    lineHeight: 36,
   },
   bannerSubtitle: {
     color: COLORS.white,
@@ -213,16 +309,15 @@ const styles = StyleSheet.create({
   contentContainer: {
     flex: 1,
     paddingHorizontal: 25,
-    marginTop: -50, // Pulls content up to overlap header
+    marginTop: -40,
   },
 
   /* Card Style */
   floatingCard: {
     backgroundColor: COLORS.white,
     borderRadius: 24,
-    padding: 25,
-    // Heavy Shadow for "Floating" look
-    shadowColor: "#000",
+    padding: 20,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 15 },
     shadowOpacity: 0.1,
     shadowRadius: 20,
@@ -230,9 +325,20 @@ const styles = StyleSheet.create({
   },
   cardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
+    gap: 10,
+  },
+  stepBadge: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  stepBadgeText: {
+    color: COLORS.white,
+    fontSize: 11,
+    fontWeight: '700',
   },
   cardLabel: {
     fontSize: 11,
@@ -240,58 +346,81 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1,
   },
-  cityRow: {
+
+  /* Selection Items */
+  selectionItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    marginBottom: 8,
+    backgroundColor: '#F8F8FA',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
-  iconCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: COLORS.secondary, // Assuming light color
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 15,
+  selectionItemActive: {
+    backgroundColor: '#F3E8FF',
+    borderColor: COLORS.primary,
   },
-  cityInfo: {
-    flex: 1,
-  },
-  cityText: {
-    fontSize: 24,
-    fontWeight: 'bold',
+  selectionItemText: {
+    fontSize: 16,
+    fontWeight: '600',
     color: COLORS.textPrimary,
   },
-  stateText: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
+  selectionItemTextActive: {
+    color: COLORS.primary,
+  },
+  selectionItemSub: {
+    fontSize: 12,
+    color: COLORS.muted,
     marginTop: 2,
   },
-  separator: {
-    height: 1,
-    backgroundColor: '#F0F0F0',
-    marginVertical: 20,
+
+  /* Radio Button */
+  radioOuter: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: COLORS.muted,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
   },
-  statusRow: {
+  radioOuterActive: {
+    borderColor: COLORS.primary,
+  },
+  radioInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: COLORS.primary,
+  },
+
+  /* Loading */
+  loadingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+    gap: 10,
   },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#4CAF50', // Green for active
-    marginRight: 8,
+  loadingText: {
+    color: COLORS.muted,
+    fontSize: 14,
   },
-  statusText: {
-    color: '#4CAF50',
-    fontWeight: '600',
-    fontSize: 13,
+  emptyText: {
+    color: COLORS.muted,
+    fontSize: 14,
+    textAlign: 'center',
+    paddingVertical: 20,
   },
 
   /* Info */
   infoSection: {
     flexDirection: 'row',
-    marginTop: 30,
+    marginTop: 24,
     paddingHorizontal: 10,
     opacity: 0.6,
   },

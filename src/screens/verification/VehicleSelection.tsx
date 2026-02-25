@@ -55,7 +55,7 @@ const VehicleSelection = ({ navigation }: AppNavigation) => {
     try {
       const payload: any = { vehicleType: selectedVehicle };
       if (currentDelivery?.data?.status === 'VEHICLE_CHOOSE_NOT_DONE') {
-        payload.status = 'ADDRESS_NOT_FILLED';
+        payload.status = 'DELIVERY_BAG_NOT_PURCHASED';
       }
 
       await updateDeliveryPartner(deliveryId!, payload);
@@ -63,7 +63,7 @@ const VehicleSelection = ({ navigation }: AppNavigation) => {
       if (currentDelivery?.data?.status === 'VEHICLE_CHOOSE_NOT_DONE') {
         navigation.reset({
           index: 0,
-          routes: [{ name: 'AddAddress' }],
+          routes: [{ name: 'DeliveryBagPurchase' }],
         });
       } else {
         navigation.goBack();

@@ -13,6 +13,7 @@ export type RootStackParamList = {
   PersonalDetails: undefined;
   Documents: undefined;
   VehicleSelection: undefined;
+  DeliveryBagPurchase: undefined;
 
   AddAddress: undefined;
   Address: undefined;
