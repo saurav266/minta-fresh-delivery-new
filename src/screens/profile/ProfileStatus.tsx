@@ -47,7 +47,8 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
   const fetchDeliveryDetailsById = async () => {
     try {
       setLoading(true);
-      const response = await getDeliveryById(deliveryId ?? '2');
+      const response = await getDeliveryById(deliveryId!);
+      console.log("response", response.data)
       setDeliveryDetails(response.data);
     } catch (error) {
       console.error('Error fetching delivery details:', error);

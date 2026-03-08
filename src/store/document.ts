@@ -30,7 +30,7 @@ export const useVendorDocumentStore = create<VendorDocumentStore>(set => ({
   fetchDocument: async (id) => {
     try {
       set({loading: true, error: null});
-      const res = await api.get(`/delivery/document/${id}`);
+      const res = await api.get(`/delivery/document/all`);
       set({document: res.data.data, loading: false});
       console.log(res.data);
     } catch (err: unknown) {

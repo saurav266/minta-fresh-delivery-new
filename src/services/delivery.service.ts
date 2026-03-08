@@ -14,7 +14,7 @@ export const getDeliveryById = async (
   id: string
 ): Promise<GetDeliveryByIdResponse> => {
   try {
-    const response = await api.get<GetDeliveryByIdResponse>(`/delivery/${id}`);
+    const response = await api.get<GetDeliveryByIdResponse>(`/delivery/delivery-partner?deliveryPartnerId=${id}`);
     return response.data;
   } catch (error) {
       ErrorMessage(error as AxiosError | Error);
@@ -52,7 +52,7 @@ export const updateDeliveryPartner = async (
 
 
     const response = await api.put<UpdateDeliveryPartnerResponse>(
-      `/delivery/${id}`,
+      `/delivery/delivery-partner?deliveryPartnerId=/${id}`,
       formData,
       {
         headers: { "Content-Type": "multipart/form-data" },
