@@ -772,31 +772,33 @@
 
 // export default DeliveryPartnerApp;
 
-import React, {
-  useRef,
-  useMemo,
-  useState,
-  useEffect,
-  useCallback,
-} from 'react';
-import 'react-native-gesture-handler';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Image,
-  TouchableOpacity,
-  StatusBar,
-  Dimensions,
-  Platform,
-  FlatList,
-  SafeAreaView, // <--- Added Import
-} from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { useNavigation } from '@react-navigation/native';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Dimensions,
+  FlatList,
+  Image,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from 'react-native';
+import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
+import { useAuth } from '../../context/AuthContext';
 
 const { width } = Dimensions.get('window');
 
@@ -913,6 +915,8 @@ const REFERRAL_BANNER_SLIDES: ReferralItem[] = [
 ];
 
 const App = () => {
+  const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   // --- REFS ---
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ['15%', '88%'], []);
@@ -925,6 +929,10 @@ const App = () => {
   const [topIndex, setTopIndex] = useState(0);
   const [referIndex, setReferIndex] = useState(0);
   const [warningIndex, setWarningIndex] = useState(0);
+
+  const {deliveryId} = useAuth()
+
+  const {data: deliveryPartner} = useDeliveryPartner(deliveryId ?? '')
 
   // --- SLIDER 1: TOP CAROUSEL LOGIC ---
   useEffect(() => {
@@ -1085,17 +1093,14 @@ const App = () => {
     index,
   });
 
+
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <View style={styles.container}>
-        <StatusBar
-          translucent
-          backgroundColor="transparent"
-          barStyle="dark-content"
-        />
 
-        {/* MAP BACKGROUND - WRAPPED WITH SAFEAREAVIEW */}
-        <SafeAreaView style={styles.map}>
+        {/* MAP BACKGROUND */}
+        <View style={styles.map}>
           <MapView
             provider={PROVIDER_GOOGLE}
             style={{ flex: 1 }}
@@ -1108,29 +1113,29 @@ const App = () => {
               </View>
             </Marker>
           </MapView>
-        </SafeAreaView>
+        </View>
 
         {/* HEADER */}
-        <View style={styles.fixedHeaderContainer}>
+        <View style={[styles.fixedHeaderContainer, { paddingTop: insets.top }]}>
           <View style={styles.header}>
             <View style={styles.offlineToggle}>
               <View style={styles.toggleCircle} />
               <Text style={styles.offlineText}>Offline</Text>
             </View>
             <View style={styles.headerRight}>
-              <TouchableOpacity style={styles.headerIcon}>
+              <TouchableOpacity style={styles.headerIcon} onPress={() => navigation.navigate('Notification')}>
                 <MaterialCommunityIcons
-                  name="siren"
+                  name="bell"
                   size={24}
                   color="#E67E22"
                 />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.headerIcon}>
+              {/* <TouchableOpacity style={styles.headerIcon}>
                 <Ionicons name="help-circle-outline" size={26} color="#333" />
-              </TouchableOpacity>
+              </TouchableOpacity> */}
               <Image
                 source={{
-                  uri: 'https://randomuser.me/api/portraits/men/32.jpg',
+                  uri: `${deliveryPartner?.data.image?.url}`,
                 }}
                 style={styles.profileImage}
               />
@@ -1151,13 +1156,12 @@ const App = () => {
               snapToInterval={width}
               decelerationRate="fast"
               onScrollToIndexFailed={info => {
-                const wait = new Promise(resolve => setTimeout(resolve, 500));
-                wait.then(() => {
+                 setTimeout(() => {
                   warningListRef.current?.scrollToIndex({
                     index: info.index,
                     animated: true,
                   });
-                });
+                }, 500);
               }}
             />
           </View>
@@ -1190,13 +1194,12 @@ const App = () => {
                 contentContainerStyle={styles.carouselContainer}
                 getItemLayout={getItemLayoutTop}
                 onScrollToIndexFailed={info => {
-                  const wait = new Promise(resolve => setTimeout(resolve, 500));
-                  wait.then(() => {
+                  setTimeout(() => {
                     topListRef.current?.scrollToIndex({
                       index: info.index,
                       animated: true,
                     });
-                  });
+                  }, 500);
                 }}
               />
             </View>
@@ -1238,7 +1241,10 @@ const App = () => {
                 <View style={styles.orangeTag}>
                   <Text style={styles.orangeTagText}>24th Dec - 1st Jan</Text>
                 </View>
-                <TouchableOpacity style={styles.bookGigsSmallBtn}>
+                <TouchableOpacity 
+                  style={styles.bookGigsSmallBtn}
+                  onPress={() => navigation.navigate('Gigs')}
+                >
                   <Text style={styles.bookGigsSmallText}>Book gigs</Text>
                 </TouchableOpacity>
               </View>
@@ -1330,59 +1336,19 @@ const App = () => {
                 snapToInterval={width}
                 decelerationRate="fast"
                 onScrollToIndexFailed={info => {
-                  const wait = new Promise(resolve => setTimeout(resolve, 500));
-                  wait.then(() => {
+                  setTimeout(() => {
                     referListRef.current?.scrollToIndex({
                       index: info.index,
                       animated: true,
                     });
-                  });
+                  }, 500);
                 }}
               />
             </View>
-
-            {/* SPACER */}
+                 {/* SPACER */}
             <View style={{ height: 100 }} />
           </BottomSheetScrollView>
         </BottomSheet>
-
-        {/* BOTTOM NAV */}
-        <View style={styles.bottomNav}>
-          <View style={styles.navItem}>
-            <MaterialCommunityIcons
-              name="newspaper-variant-outline"
-              size={24}
-              color="#555"
-            />
-            <Text style={styles.navLabel}>Feed</Text>
-          </View>
-          <View style={styles.navItem}>
-            <Ionicons name="wallet-outline" size={24} color="#555" />
-            <Text style={styles.navLabel}>Pocket</Text>
-          </View>
-          <View style={styles.navItem}>
-            <View style={styles.navHighlight}>
-              <Text style={styles.navHighlightText}>g</Text>
-            </View>
-            <Text
-              style={[styles.navLabel, { color: '#333', fontWeight: 'bold' }]}
-            >
-              Gigs
-            </Text>
-          </View>
-          <View style={styles.navItem}>
-            <MaterialCommunityIcons
-              name="shopping-outline"
-              size={24}
-              color="#555"
-            />
-            <Text style={styles.navLabel}>Bazaar</Text>
-          </View>
-          <View style={styles.navItem}>
-            <Ionicons name="notifications-outline" size={24} color="#555" />
-            <Text style={styles.navLabel}>Updates</Text>
-          </View>
-        </View>
       </View>
     </GestureHandlerRootView>
   );
@@ -1415,7 +1381,6 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 50,
     zIndex: 100,
     backgroundColor: 'transparent',
   },
@@ -1433,7 +1398,6 @@ const styles = StyleSheet.create({
     // elevation: 4,
     // borderBottomLeftRadius: 10,
     // borderBottomRightRadius: 10,
-    marginTop: -25,
     zIndex: 100,
   },
   offlineToggle: {
@@ -1725,32 +1689,6 @@ const styles = StyleSheet.create({
   },
   spinTagText: { color: '#fff', fontSize: 10, fontWeight: 'bold' },
 
-  bottomNav: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 8,
-    paddingBottom: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-    elevation: 20,
-    zIndex: 30,
-  },
-  navItem: { alignItems: 'center', justifyContent: 'center' },
-  navLabel: { fontSize: 10, color: '#555', marginTop: 3 },
-  navHighlight: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#333',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   navHighlightText: { fontWeight: 'bold', fontSize: 14, lineHeight: 16 },
 });
 

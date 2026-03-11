@@ -12,9 +12,10 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  PermissionsAndroid,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { launchImageLibrary } from 'react-native-image-picker';
+import { launchCamera } from 'react-native-image-picker';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { RootStackParamList } from '../../types/type';
@@ -34,21 +35,44 @@ const PersonalDetails = () => {
 
   const handleImageUpload = async () => {
     try {
-      const result = await launchImageLibrary({
+      if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.CAMERA,
+          {
+            title: 'Camera Permission',
+            message: 'Minta Fresh needs access to your camera to take your profile picture.',
+            buttonNeutral: 'Ask Me Later',
+            buttonNegative: 'Cancel',
+            buttonPositive: 'OK',
+          }
+        );
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          Alert.alert('Permission Denied', 'Camera permission is required to take a photo.');
+          return;
+        }
+      }
+
+      const result = await launchCamera({
         mediaType: 'photo',
         quality: 0.8,
+        saveToPhotos: false,
       });
 
       if (result.didCancel) return;
 
+      if (result.errorCode) {
+        Alert.alert('Camera Error', result.errorMessage || `Error code: ${result.errorCode}`);
+        return;
+      }
+
       if (result.assets && result.assets[0].uri) {
         setImageUri(result.assets[0].uri);
       } else {
-        Alert.alert('Error', 'Unable to pick image. Please try again.');
+        Alert.alert('Error', 'Unable to capture image. Please try again.');
       }
     } catch (error) {
-      console.error('Image picker error:', error);
-      Alert.alert('Error', 'Something went wrong while picking the image.');
+      console.error('Camera error:', error);
+      Alert.alert('Error', 'Something went wrong while opening the camera.');
     }
   };
 

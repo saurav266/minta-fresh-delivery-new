@@ -67,7 +67,11 @@ const CitySelection = () => {
         // Invalidate both caches
         queryClient.invalidateQueries({ queryKey: ['work-location'] });
         refetch();
-        navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });
+        if (currentDelivery?.data.status !== 'APPROVED') {
+          navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });
+        } else {
+          navigation.goBack();
+        }
       } else {
         Alert.alert('Update Failed', response.message || 'Something went wrong');
       }

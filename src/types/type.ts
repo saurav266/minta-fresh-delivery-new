@@ -8,6 +8,8 @@ export type RootStackParamList = {
   BottomTab: undefined;
   ProfileStatus: undefined;
 
+  Notification: undefined;
+
   // verfication steps
   CitySelection: undefined;
   PersonalDetails: undefined;
@@ -21,6 +23,8 @@ export type RootStackParamList = {
   // Order
   OrderDetails: undefined;
 
+  // Gigs
+  GigSlots: { gigId: string; date: string };
 
   // Legal screen
   TermsAndConditions: undefined;
@@ -34,6 +38,54 @@ export type RootStackParamList = {
   ChatWithSupport: undefined;
   ReportIssue: undefined;
   AiAssistant: undefined;
+  
+  Wallet: undefined;
+  Earnings: undefined;
+  PocketBalance: undefined;
+  JoiningFees: undefined;
+  CustomerTips: undefined;
+};
+
+export interface GigSlot {
+  id: string;
+  startTime: string | Date;
+  endTime: string | Date;
+  hourlyRate: string;
+  totalCapacity: number;
+  bookedCount: number;
+  availableSlots: number;
+  isBookedByMe: boolean;
+  isFull: boolean;
+}
+
+export interface Gig {
+  id: string;
+  date: string | Date;
+  slots: GigSlot[];
+}
+
+export interface MyBooking {
+  bookingId: string;
+  status: string;
+  slot: {
+    id: string;
+    startTime: string;
+    endTime: string;
+    hourlyRate: string;
+  };
+  gig: {
+    id: string;
+    date: string;
+  };
+}
+
+export type RootTabParamList = {
+  Home: undefined;
+  Pockets: undefined;
+  Gigs: undefined;
+  Deliveryies: undefined;
+  Notification: undefined;
+  Profile: undefined;
 };
 
 

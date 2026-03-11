@@ -1,5 +1,6 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { navigationRef } from '../helpers/navigationService';
 import AddressScreen from '../screens/address/AddAddress';
 import Login from '../screens/auth/Login';
 import Otp from '../screens/auth/Otp';
@@ -9,13 +10,15 @@ import OrderDetails from '../screens/orders/OrderDetails';
 import Splash from '../screens/others/Splash';
 import ProfileStatus from '../screens/profile/ProfileStatus';
 import CityeSelection from '../screens/verification/CityeSelection';
+import DeliveryBagPurchase from '../screens/verification/DeliveryBagPurchase';
 import Documents from '../screens/verification/Documents';
 import PersonalDetails from '../screens/verification/PersonalDetails';
 import VehicleSelection from '../screens/verification/VehicleSelection';
-import DeliveryBagPurchase from '../screens/verification/DeliveryBagPurchase';
+import GigSlotsScreen from '../screens/gigs/GigSlotsScreen';
 import { RootStackParamList } from '../types/type';
 import BottomTab from './Bottom';
-import { navigationRef } from '../helpers/navigationService';
+import NotificationsScreen from '../screens/tabs/Notification';
+import { EarningsScreen, PocketBalanceScreen, WalletScreen, JoiningFeesScreen, CustomerTipsScreen } from '../screens/wallet';
 
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -33,6 +36,8 @@ export default function StackNavigation() {
 
         <Stack.Screen name="ProfileStatus" component={ProfileStatus} />
 
+        <Stack.Screen name="Notification" component={NotificationsScreen} />
+
         <Stack.Screen name='CitySelection' component={CityeSelection} />
         <Stack.Screen name='PersonalDetails' component={PersonalDetails} />
         <Stack.Screen name='Documents' component={Documents} />
@@ -41,6 +46,8 @@ export default function StackNavigation() {
         <Stack.Screen name='DeliveryBagPurchase' component={DeliveryBagPurchase} />
 
         <Stack.Screen name="BottomTab" component={BottomTab} />
+
+        <Stack.Screen name="GigSlots" component={GigSlotsScreen} />
 
 
         {/* <Stack.Screen name='select_your_location' component={SelectYourLocation} options={{headerShown: true}} />
@@ -56,6 +63,13 @@ export default function StackNavigation() {
         <Stack.Screen name='PrivacyPolicy' component={PrivacyPolicy} />
 
         <Stack.Screen name='OrderDetails' component={OrderDetails} />
+        
+        {/* Wallet Screens */}
+        <Stack.Screen name="Wallet" component={WalletScreen} />
+        <Stack.Screen name="Earnings" component={EarningsScreen} />
+        <Stack.Screen name="PocketBalance" component={PocketBalanceScreen} />
+        <Stack.Screen name="JoiningFees" component={JoiningFeesScreen} />
+        <Stack.Screen name="CustomerTips" component={CustomerTipsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
