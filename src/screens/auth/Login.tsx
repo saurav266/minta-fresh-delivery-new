@@ -4,8 +4,10 @@ import {
   Animated,
   Dimensions,
   Image,
-  ImageBackground,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   StatusBar,
   StyleSheet,
   Text,
@@ -13,70 +15,59 @@ import {
   ToastAndroid,
   TouchableOpacity,
   TouchableWithoutFeedback,
-  View
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import api from '../../api/api';
 import { AppNavigation } from '../../types/type';
 import { ErrorMessage } from '../../utils/utils';
 import { useAuth } from '../../context/AuthContext';
+import { COLORS } from '../../themes/theme';
 
 const { width, height } = Dimensions.get('window');
 
 const LoginScreen = ({ navigation }: AppNavigation) => {
+  const insets = useSafeAreaInsets();
   const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [loading, setLoading] = useState(false);
+
   const slideAnim = useRef(new Animated.Value(height)).current;
   const backdropAnim = useRef(new Animated.Value(0)).current;
 
   const { isAuthenticated } = useAuth();
-  
+
   useEffect(() => {
     if (isAuthenticated) {
       navigation.navigate('BottomTab');
     }
   }, [isAuthenticated]);
 
-
-  useEffect(() => {
-    if (showPhoneModal) {
-      Animated.parallel([
-        Animated.spring(slideAnim, {
-          toValue: 0,
-          useNativeDriver: true,
-          tension: 65,
-          friction: 11,
-        }),
-        Animated.timing(backdropAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(slideAnim, {
-          toValue: height,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.timing(backdropAnim, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [showPhoneModal, slideAnim, backdropAnim]);
-
-  const handleCloseModal = () => {
-    setShowPhoneModal(false);
-  };
-
   const handleOpenModal = () => {
     setShowPhoneModal(true);
+    // Note: The entry animation is now handled by the Modal's onShow prop
+    // to ensure the native view is ready before animating.
+  };
+
+  const handleCloseModal = () => {
+    Keyboard.dismiss();
+    // 1. Run the exit animation first
+    Animated.parallel([
+      Animated.timing(slideAnim, {
+        toValue: height,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.timing(backdropAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // 2. Hide the modal completely ONLY after the animation finishes
+      setShowPhoneModal(false);
+    });
   };
 
   const handleLogin = async () => {
@@ -106,23 +97,20 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
 
-      <View style={styles.container}>
-        {/* Green Background Section with Image */}
+      <View style={[{ paddingTop: insets.top, flex: 1 }]}>
+        {/* Top full-bleed logo section – ignores safe area for max height */}
         <View style={styles.topSection}>
-          <View style={styles.illustrationContainer}>
-            <Image
-              source={require('../../assets/logo/LOGO.png')}
-              style={styles.illustration}
-              resizeMode="contain"
-            />
-          </View>
-          <Text style={styles.tagline}>Quick & fresh.</Text>
+          <Image
+            source={require('../../assets/logo/LOGO.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
         </View>
 
-        {/* Bottom White Section */}
+        {/* Bottom section starts right after */}
         <View style={styles.bottomSection}>
           <TouchableOpacity style={styles.primaryButton} onPress={handleOpenModal}>
             <Text style={styles.primaryButtonText}>Log in with phone number</Text>
@@ -131,103 +119,151 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
           <View style={styles.termsContainer}>
             <Text style={styles.termsText}>
               By tapping, I accept the{' '}
-              <Text style={styles.termsLink}>terms of service</Text>
+              <Text
+                style={styles.termsLink}
+                onPress={() => navigation.navigate('TermsAndConditions')}
+              >
+                terms of service
+              </Text>
               {' & '}
-              <Text style={styles.termsLink}>privacy policy</Text>
+              <Text
+                style={styles.termsLink}
+                onPress={() => navigation.navigate('PrivacyPolicy')}
+              >
+                privacy policy
+              </Text>
             </Text>
           </View>
         </View>
 
-        {/* Phone Number Modal */}
+        {/* Modal */}
         <Modal
           visible={showPhoneModal}
           transparent
           animationType="none"
-          onRequestClose={handleCloseModal}>
+          statusBarTranslucent
+          onRequestClose={handleCloseModal}
+          onShow={() => {
+            // Trigger animation exactly when the native modal is mounted and ready
+            Animated.parallel([
+              Animated.spring(slideAnim, {
+                toValue: 0,
+                useNativeDriver: true,
+                tension: 65,
+                friction: 11,
+              }),
+              Animated.timing(backdropAnim, {
+                toValue: 1,
+                duration: 300,
+                useNativeDriver: true,
+              }),
+            ]).start();
+          }}
+        >
           <View style={styles.modalContainer}>
             <TouchableWithoutFeedback onPress={handleCloseModal}>
-              <Animated.View
-                style={[
-                  styles.backdrop,
-                  { opacity: backdropAnim },
-                ]}
-              />
+              <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]} />
             </TouchableWithoutFeedback>
 
             <Animated.View
               style={[
                 styles.modalContent,
                 { transform: [{ translateY: slideAnim }] },
-              ]}>
-              {/* ✅ Wrap modal content inside SafeAreaView */}
-              <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }} edges={['bottom']}>
-                {/* Green Header */}
-                <ImageBackground
-                  source={require('../../assets/logo/LOGO.png')}
-                  style={styles.modalHeader}>
-                  <TouchableOpacity
-                    style={styles.backButton}
-                    onPress={handleCloseModal}>
-                    <Icon name="arrow-back" size={24} color="#FFFFFF" />
-                  </TouchableOpacity>
+              ]}
+            >
+              <View
+                style={[
+                  styles.modalHeader,
+                  { paddingTop: insets.top + 20, paddingBottom: 30 },
+                ]}
+              >
+                <Text style={styles.brandName}>Delivery Partner</Text>
+                <Text style={styles.brandTagline}>Quick & fresh.</Text>
+              </View>
 
-                  <Text style={styles.lowestPriceText}>Quick & Fresh</Text>
-                </ImageBackground>
+              <View style={styles.modalBody}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  <View style={{ flex: 1, justifyContent: 'space-between' }}>
+                    <View style={styles.topContentWrapper}>
+                      <Text style={styles.modalTitle}>
+                        Enter your mobile number to manage orders
+                      </Text>
 
-                {/* White Content */}
-                <View style={styles.modalBody}>
-                  <Text style={styles.modalTitle}>
-                    Enter your mobile number to manage orders
-                  </Text>
-
-                  <View style={styles.inputContainer}>
-                    <Text style={styles.inputLabel}>Mobile Number</Text>
-                    <View style={styles.phoneInputWrapper}>
-                      <View style={styles.countryCodeContainer}>
-                        <Text style={styles.flagEmoji}>🇮🇳</Text>
-                        <Text style={styles.countryCode}>+91</Text>
-                        <Icon name="keyboard-arrow-down" size={20} color="#000" />
+                      <View style={styles.inputContainer}>
+                        <Text style={styles.inputLabel}>Mobile Number</Text>
+                        <View style={styles.phoneInputWrapper}>
+                          <View style={styles.countryCodeContainer}>
+                            <Text style={styles.flagEmoji}>🇮🇳</Text>
+                            <Text style={styles.countryCode}>+91</Text>
+                            <Icon name="keyboard-arrow-down" size={20} color="#000000" />
+                          </View>
+                          <View style={styles.divider} />
+                          <TextInput
+                            style={styles.phoneInput}
+                            keyboardType="phone-pad"
+                            maxLength={10}
+                            value={phoneNumber}
+                            onChangeText={setPhoneNumber}
+                            placeholder=""
+                            placeholderTextColor="#A0A0A0"
+                          />
+                          {phoneNumber.length > 0 && (
+                            <TouchableOpacity onPress={() => setPhoneNumber('')}>
+                              <Icon name="cancel" size={20} color="#A0A0A0" />
+                            </TouchableOpacity>
+                          )}
+                        </View>
                       </View>
-                      <View style={styles.divider} />
-                      <TextInput
-                        style={styles.phoneInput}
-                        keyboardType="phone-pad"
-                        maxLength={10}
-                        value={phoneNumber}
-                        onChangeText={setPhoneNumber}
-                      />
                     </View>
-                  </View>
 
-                  <View style={styles.modalFooter}>
-                    <TouchableOpacity
-                      style={[
-                        styles.continueButton,
-                        (phoneNumber.length < 10 || loading) && styles.continueButtonDisabled,
-                      ]}
-                      onPress={handleLogin}
-                      disabled={phoneNumber.length < 10 || loading}>
-                      <Text
+                    <View style={styles.modalFooter}>
+                      <TouchableOpacity
                         style={[
-                          styles.continueButtonText,
-                          phoneNumber.length < 10 && styles.continueButtonTextDisabled,
-                          { opacity: loading ? 0.5 : 1 },
-                        ]}>
-                        {loading ? 'Continue...' : 'Continue'}
-                      </Text>
-                    </TouchableOpacity>
+                          styles.continueButton,
+                          (phoneNumber.length < 10 || loading) && styles.continueButtonDisabled,
+                        ]}
+                        onPress={handleLogin}
+                        disabled={phoneNumber.length < 10 || loading}
+                      >
+                        <Text
+                          style={[
+                            styles.continueButtonText,
+                            phoneNumber.length < 10 && styles.continueButtonTextDisabled,
+                          ]}
+                        >
+                          {loading ? 'Continue...' : 'Continue'}
+                        </Text>
+                      </TouchableOpacity>
 
-                    <View style={styles.modalTermsContainer}>
-                      <Text style={styles.modalTermsText}>
-                        I accept the{' '}
-                        <Text style={styles.modalTermsLink}>terms of service</Text>
-                        {' & '}
-                        <Text style={styles.modalTermsLink}>privacy policy</Text>
-                      </Text>
+                      <View style={styles.modalTermsContainer}>
+                        <Text style={styles.modalTermsText}>
+                          I accept the{' '}
+                          <Text
+                            style={styles.modalTermsLink}
+                            onPress={() => {
+                              navigation.navigate('TermsAndConditions');
+                            }}
+                          >
+                            terms of service
+                          </Text>
+                          {' & '}
+                          <Text
+                            style={styles.modalTermsLink}
+                            onPress={() => {
+                              navigation.navigate('PrivacyPolicy');
+                            }}
+                          >
+                            privacy policy
+                          </Text>
+                        </Text>
+                      </View>
                     </View>
                   </View>
-                </View>
-              </SafeAreaView>
+                </KeyboardAvoidingView>
+              </View>
             </Animated.View>
           </View>
         </Modal>
@@ -237,50 +273,41 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#f9eae9',
-  },
   container: {
     flex: 1,
-    backgroundColor: '#f9eae9',
+    backgroundColor: '#fff',
   },
+
   topSection: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 40,
+    backgroundColor: "#fff",
+    position: 'relative',
   },
-  tagline: {
-    fontSize: 26,
-    color: 'black',
-    fontWeight: '600',
-    marginBottom: 40,
-    textAlign: 'center',
+
+  logo: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
   },
-  illustrationContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width,
-  },
-  illustration: {
-    width: width * 0.8,
-    height: height * 0.4,
-  },
+
   bottomSection: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 24,
     paddingTop: 50,
     paddingBottom: 40,
   },
+
   primaryButton: {
     backgroundColor: '#8719C6',
     paddingVertical: 18,
     borderRadius: 30,
     alignItems: 'center',
     marginBottom: 20,
-    shadowColor: '#000',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -305,117 +332,118 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     fontWeight: '600',
   },
-  modalContainer: {
-    flex: 1,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
+
+  // Modal styles
+  modalContainer: { flex: 1 },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0, 0, 0, 0.5)' },
   modalContent: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    height,
+    height: '100%',
     backgroundColor: 'transparent',
   },
   modalHeader: {
-    backgroundColor: '#1D9C3A',
-    paddingTop: 220,
-    paddingBottom: 20,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 20,
     alignItems: 'center',
   },
-  backButton: {
-    position: 'absolute',
-    top: 40,
-    left: 20,
-    zIndex: 10,
-    padding: 5,
+  brandName: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    fontStyle: 'italic',
+    marginTop: 10,
   },
-  lowestPriceText: {
-    fontSize: 16,
-    color: 'black',
-    fontWeight: '600',
-    marginTop: 5,
+  brandTagline: {
+    fontSize: 14,
+    color: '#FFFFFF',
+    marginTop: 8,
+    fontWeight: '800',
   },
   modalBody: {
     flex: 1,
     backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    marginTop: -20,
     paddingHorizontal: 24,
     paddingTop: 30,
   },
+  topContentWrapper: {},
   modalTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
     color: '#000000',
-    marginBottom: 20,
-    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 30,
   },
   inputContainer: {
-    marginBottom: 30,
+    marginBottom: 20,
   },
   inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 10,
-    marginLeft: 5,
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#666666',
+    marginBottom: -8,
+    marginLeft: 16,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 6,
+    alignSelf: 'flex-start',
+    zIndex: 1,
   },
   phoneInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: '#8719C6',
     borderRadius: 30,
-    paddingHorizontal: 20,
-    paddingVertical: 15,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    marginTop: 4,
   },
   countryCodeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  flagEmoji: {
-    fontSize: 20,
-    marginRight: 8,
-  },
+  flagEmoji: { fontSize: 18, marginRight: 6 },
   countryCode: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
     color: '#000000',
-    marginRight: 5,
+    marginRight: 2,
   },
   divider: {
-    width: 2,
+    width: 1,
     height: 24,
     backgroundColor: '#000000',
-    marginHorizontal: 15,
+    marginHorizontal: 12,
   },
   phoneInput: {
     flex: 1,
     fontSize: 16,
     color: '#000000',
     padding: 0,
+    fontWeight: '500',
   },
   modalFooter: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    paddingBottom: 30,
+    paddingBottom: 20,
   },
   continueButton: {
     backgroundColor: '#1D9C3A',
-    paddingVertical: 18,
+    paddingVertical: 16,
     borderRadius: 30,
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   continueButtonDisabled: {
     backgroundColor: '#E0E0E0',
   },
   continueButtonText: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '600',
   },
   continueButtonTextDisabled: {
     color: '#A0A0A0',
