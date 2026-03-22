@@ -74,7 +74,8 @@ const Account = ({ navigation }: AppNavigation) => {
                 { icon: 'person-outline', label: 'Personal Details', onPress: () => navigation.navigate('PersonalDetails') },
                 { icon: 'description', label: 'Documents', onPress: () => navigation.navigate('Documents') },
                 { icon: 'directions-car', label: 'Vehicle Selection', onPress: () => navigation.navigate('VehicleSelection') },
-                { icon: 'home', label: 'Add Address', onPress: () => navigation.navigate('AddAddress') },
+                // { icon: 'home', label: 'Add Address', onPress: () => navigation.navigate('AddAddress') },
+                { icon: 'home', label: 'Bank Details', onPress: () => navigation.navigate('BankDetails') },
             ],
         },
         // {
@@ -155,7 +156,6 @@ const Account = ({ navigation }: AppNavigation) => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
             <Animated.View
                 style={[
                     styles.headerBackground,

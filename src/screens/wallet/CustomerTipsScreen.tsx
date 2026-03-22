@@ -6,102 +6,116 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../themes/theme';
+
+const { width } = Dimensions.get('window');
 
 const CustomerTipsScreen = () => {
   const navigation = useNavigation();
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
       
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <MaterialIcons name="arrow-back" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Customer tips</Text>
+        <Text style={styles.headerTitle}>Tips & Gratitude</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Warning Banner */}
-        <View style={styles.warningBanner}>
-          <MaterialIcons name="error" size={24} color="#000" />
-          <View style={styles.warningContent}>
-            <Text style={styles.warningTitle}>Withdraw currently disabled</Text>
-            <Text style={styles.warningSubText}>Your bank account details are incorrect, please update...</Text>
-          </View>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Floating Locked Warning */}
+        <View style={styles.premiumWarning}>
+            <View style={[styles.warningIcon, { backgroundColor: '#FFF3E0' }]}>
+                <MaterialCommunityIcons name="shield-alert-outline" size={24} color="#FB8C00" />
+            </View>
+            <View style={{ flex: 1 }}>
+                <Text style={styles.warningTitle}>Identity Verification Required</Text>
+                <Text style={styles.warningSub}>Update your bank details to enable tip withdrawals.</Text>
+            </View>
         </View>
 
-        {/* Balance Section */}
-        <View style={styles.balanceSection}>
-          <View style={styles.balanceLeft}>
-             <Text style={styles.balanceLabel}>Customer tips balance</Text>
-             <Text style={styles.balanceValue}>₹0</Text>
-          </View>
-          <View style={styles.stampContainer}>
-             <View style={styles.stamp}>
-                <MaterialIcons name="verified" size={16} color={COLORS.primary} />
-                <Text style={styles.stampText}>100% TIP</Text>
-                <Text style={styles.stampSub}>TRANSFER</Text>
+        {/* Tip Balance Header Card */}
+        <View style={styles.tipHeroCard}>
+          <View style={styles.heroLeft}>
+             <Text style={styles.heroLabel}>Total Tips Balance</Text>
+             <Text style={styles.heroValue}>₹0</Text>
+             <View style={styles.miniBadge}>
+                <Text style={styles.miniBadgeText}>Earned this week</Text>
              </View>
           </View>
+          <View style={styles.heroRight}>
+              <View style={styles.trustBadge}>
+                 <MaterialCommunityIcons name="certificate-outline" size={32} color={COLORS.primary} />
+                 <Text style={styles.trustTitle}>100% TIP</Text>
+                 <Text style={styles.trustSub}>TRANSFER</Text>
+              </View>
+          </View>
         </View>
 
-        {/* Action Button */}
-        <TouchableOpacity style={styles.withdrawButton} disabled>
-          <Text style={styles.withdrawButtonText}>Withdraw</Text>
+        <TouchableOpacity style={styles.lockWithdrawBtn} disabled>
+          <Text style={styles.lockWithdrawTxt}>Withdraw Tips</Text>
         </TouchableOpacity>
 
-        {/* Details Section */}
-        <View style={styles.sectionDivider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>TIPS DETAILS • 9 MAR - 15 MAR</Text>
-          <View style={styles.dividerLine} />
+        {/* Secondary Details Section */}
+        <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Transaction Logs</Text>
+            <Text style={styles.sectionDate}>Current Cycle</Text>
         </View>
 
-        <View style={styles.detailsList}>
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Tips</Text>
-             <Text style={styles.detailValue}>₹0</Text>
+        <View style={styles.detailsListCard}>
+          <View style={styles.detailRow}>
+             <Text style={styles.dLabel}>Customer Contributions</Text>
+             <Text style={styles.dValue}>₹0</Text>
           </View>
-          <View style={styles.horizontalLine} />
+          <View style={styles.rowDivider} />
 
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Tips withdrawn</Text>
-             <Text style={styles.detailValue}>₹0</Text>
+          <View style={styles.detailRow}>
+             <Text style={styles.dLabel}>Tips Withdrawn</Text>
+             <Text style={styles.dValue}>₹0</Text>
           </View>
-          <View style={styles.horizontalLine} />
+          <View style={styles.rowDivider} />
 
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Withdrawable amount</Text>
-             <Text style={styles.detailValue}>₹0</Text>
+          <View style={styles.detailRow}>
+             <Text style={styles.dLabelHeavy}>Available for Transfer</Text>
+             <Text style={styles.dValueHeavy}>₹0</Text>
           </View>
         </View>
 
-        {/* Guarantee Info Card */}
-        <View style={styles.guaranteeCard}>
+        {/* Guarantee Info Card - Premium Look */}
+        <View style={styles.premiumGuarantee}>
            <View style={styles.guaranteeHeader}>
-              <View style={styles.miniStamp}>
-                 <MaterialIcons name="check" size={12} color={COLORS.muted} />
+              <View style={styles.iconCircle}>
+                  <MaterialIcons name="security" size={20} color={COLORS.primary} />
               </View>
-              <Text style={styles.guaranteeTitle}>100% TIP TRANSFER GUARANTEE</Text>
+              <Text style={styles.guaranteeTitle}>OUR PROMISE TO YOU</Text>
            </View>
-           <View style={styles.cardDashedLine} />
-           <View style={styles.bulletItem}>
-              <View style={styles.bullet} />
-              <Text style={styles.bulletText}>Tips are never used to settle your deductions</Text>
-           </View>
-           <View style={styles.bulletItem}>
-              <View style={styles.bullet} />
-              <Text style={styles.bulletText}>Tips are transferred to your bank account weekly, if not withdrawn</Text>
+           
+           <View style={styles.guaranteeList}>
+               <View style={styles.guaranteeItem}>
+                  <MaterialIcons name="done-all" size={18} color={COLORS.primary} />
+                  <Text style={styles.guaranteeText}>Tips are never used for company deductions or settling cash in hand.</Text>
+               </View>
+               <View style={styles.guaranteeItem}>
+                  <MaterialIcons name="done-all" size={18} color={COLORS.primary} />
+                  <Text style={styles.guaranteeText}>Every rupee tipped by customers goes directly to your pocket balance.</Text>
+               </View>
+               <View style={styles.guaranteeItem}>
+                  <MaterialIcons name="done-all" size={18} color={COLORS.primary} />
+                  <Text style={styles.guaranteeText}>Automatic bank transfer if tips remain in wallet for more than 7 days.</Text>
+               </View>
            </View>
         </View>
 
+        <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -115,199 +129,246 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.white,
-    gap: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    gap: 15,
   },
   backButton: {
-    padding: 4,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 22,
+    fontWeight: 'bold',
     color: COLORS.textPrimary,
   },
   scrollContent: {
-    paddingBottom: 24,
+    padding: 20,
   },
-  warningBanner: {
+  
+  // Premium Warning
+  premiumWarning: {
     flexDirection: 'row',
-    backgroundColor: '#FFCC00',
-    padding: 16,
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 20,
+    marginBottom: 25,
     alignItems: 'center',
-    gap: 12,
+    gap: 15,
+    borderWidth: 1,
+    borderColor: '#eee',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
-  warningContent: {
-    flex: 1,
+  warningIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   warningTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#000',
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
-  warningSubText: {
-    fontSize: 13,
-    color: '#000',
+  warningSub: {
+    fontSize: 12,
+    color: COLORS.muted,
     marginTop: 2,
+    lineHeight: 16,
   },
-  balanceSection: {
+
+  // Hero Card
+  tipHeroCard: {
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    padding: 25,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    padding: 20,
-    marginTop: 20,
+    alignItems: 'center',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.03,
+    shadowRadius: 20,
+    elevation: 2,
   },
-  balanceLeft: {
-    flex: 1,
+  heroLeft: {
+     flex: 1,
   },
-  balanceLabel: {
-    color: COLORS.textSecondary,
-    fontSize: 16,
-    fontWeight: '600',
+  heroLabel: {
+     fontSize: 14,
+     color: COLORS.muted,
+     fontWeight: '600',
   },
-  balanceValue: {
-    color: COLORS.textPrimary,
-    fontSize: 32,
-    fontWeight: '800',
-    marginTop: 8,
-  },
-  stampContainer: {
-     alignItems: 'center',
-     justifyContent: 'center',
-  },
-  stamp: {
-     width: 80,
-     height: 80,
-     borderRadius: 40,
-     borderWidth: 1.5,
-     borderColor: '#EEEEEE',
-     justifyContent: 'center',
-     alignItems: 'center',
-     backgroundColor: COLORS.white,
-     elevation: 2,
-     shadowColor: '#000',
-     shadowOffset: { width: 0, height: 1 },
-     shadowOpacity: 0.1,
-     shadowRadius: 2,
-  },
-  stampText: {
+  heroValue: {
+     fontSize: 42,
+     fontWeight: 'bold',
      color: COLORS.textPrimary,
-     fontSize: 10,
-     fontWeight: '900',
+     marginVertical: 10,
   },
-  stampSub: {
-     color: COLORS.textPrimary,
-     fontSize: 10,
-     fontWeight: '900',
-  },
-  withdrawButton: {
-    backgroundColor: '#E5E5EA',
-    marginHorizontal: 16,
-    paddingVertical: 14,
+  miniBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.secondary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 40,
   },
-  withdrawButtonText: {
-    color: COLORS.muted,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  sectionDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 24,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E5E5EA',
-  },
-  dividerText: {
-    marginHorizontal: 12,
+  miniBadgeText: {
     fontSize: 11,
     fontWeight: '700',
+    color: COLORS.primary,
+  },
+  heroRight: {
+     alignItems: 'center',
+  },
+  trustBadge: {
+     width: 90,
+     height: 90,
+     borderRadius: 45,
+     backgroundColor: COLORS.background,
+     justifyContent: 'center',
+     alignItems: 'center',
+     borderWidth: 1.5,
+     borderColor: '#eee',
+  },
+  trustTitle: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: COLORS.primary,
+    marginTop: 2,
+  },
+  trustSub: {
+    fontSize: 8,
+    fontWeight: '800',
     color: COLORS.muted,
-    letterSpacing: 0.5,
+    letterSpacing: 1,
   },
-  detailsList: {
-    paddingHorizontal: 16,
+
+  // Withdraw Button
+  lockWithdrawBtn: {
+     height: 58,
+     backgroundColor: '#EEE',
+     borderRadius: 18,
+     justifyContent: 'center',
+     alignItems: 'center',
+     marginBottom: 35,
   },
-  detailItem: {
+  lockWithdrawTxt: {
+     color: '#AAA',
+     fontSize: 16,
+     fontWeight: 'bold',
+  },
+
+  // Cycle Details
+  sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 16,
+    alignItems: 'center',
+    marginBottom: 15,
+    paddingHorizontal: 5,
   },
-  horizontalLine: {
-    height: 1,
-    backgroundColor: '#F2F2F7',
-  },
-  detailLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  detailValue: {
-    fontSize: 15,
-    fontWeight: '700',
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
     color: COLORS.textPrimary,
   },
-  guaranteeCard: {
-     margin: 16,
+  sectionDate: {
+    fontSize: 13,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  detailsListCard: {
+     backgroundColor: '#fff',
+     borderRadius: 24,
      padding: 20,
-     borderRadius: 12,
-     backgroundColor: COLORS.white,
      borderWidth: 1,
-     borderColor: '#EEEEEE',
-     marginTop: 40,
+     borderColor: '#f0f0f0',
+     marginBottom: 30,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  dLabel: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  dValue: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+  },
+  dLabelHeavy: {
+    fontSize: 15,
+    color: COLORS.textPrimary,
+    fontWeight: 'bold',
+  },
+  dValueHeavy: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+  },
+
+  // Guarantee Box
+  premiumGuarantee: {
+     backgroundColor: '#fff',
+     borderRadius: 24,
+     padding: 25,
+     borderWidth: 1,
+     borderColor: '#f0f0f0',
   },
   guaranteeHeader: {
-     flexDirection: 'row',
-     alignItems: 'center',
-     gap: 12,
-     marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+    marginBottom: 20,
   },
-  miniStamp: {
-     width: 40,
-     height: 40,
-     borderRadius: 20,
-     borderWidth: 1,
-     borderColor: '#EEEEEE',
+  iconCircle: {
+     width: 38,
+     height: 38,
+     borderRadius: 12,
+     backgroundColor: COLORS.secondary,
      justifyContent: 'center',
      alignItems: 'center',
   },
   guaranteeTitle: {
-     color: COLORS.textSecondary,
-     fontSize: 12,
-     fontWeight: '700',
-  },
-  cardDashedLine: {
-     height: 1,
-     borderWidth: 1,
-     borderColor: '#EEEEEE',
-     borderStyle: 'dashed',
-     marginBottom: 16,
-  },
-  bulletItem: {
-     flexDirection: 'row',
-     gap: 12,
-     marginBottom: 12,
-  },
-  bullet: {
-     width: 6,
-     height: 6,
-     borderRadius: 3,
-     backgroundColor: COLORS.muted,
-     marginTop: 6,
-  },
-  bulletText: {
-     color: COLORS.textSecondary,
      fontSize: 13,
-     flex: 1,
-     lineHeight: 20,
+     fontWeight: '800',
+     color: COLORS.textPrimary,
+     letterSpacing: 0.5,
+  },
+  guaranteeList: {
+     gap: 15,
+  },
+  guaranteeItem: {
+     flexDirection: 'row',
+     gap: 15,
+  },
+  guaranteeText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+    flex: 1,
+    lineHeight: 18,
   },
 });
-
 
 export default CustomerTipsScreen;

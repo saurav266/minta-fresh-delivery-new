@@ -7,13 +7,17 @@ import {
   TouchableOpacity,
   StatusBar,
   Modal,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { COLORS } from '../../themes/theme';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../types/type';
+
+const { width } = Dimensions.get('window');
 
 const WalletScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -21,113 +25,116 @@ const WalletScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
       
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Earnings Card */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Finance</Text>
+        <TouchableOpacity style={styles.helpButton}>
+            <MaterialIcons name="help-outline" size={22} color={COLORS.primary} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Main Earnings Insight Card */}
         <TouchableOpacity 
-          style={styles.earningsCard}
+          style={styles.earningsInsightCard}
           onPress={() => navigation.navigate('Earnings')}
-          activeOpacity={0.8}
+          activeOpacity={0.9}
         >
-          <View style={styles.earningsHeader}>
-            <Text style={styles.earningsTitle}>Earnings: 9 Mar - 15 Mar</Text>
-            <MaterialIcons name="arrow-forward" size={18} color={COLORS.white} />
+          <View style={styles.insightHeader}>
+            <View style={styles.insightLabelContainer}>
+                <Text style={styles.insightLabel}>Current Week Earnings</Text>
+                <Text style={styles.insightPeriod}>9 Mar - 15 Mar</Text>
+            </View>
+            <View style={styles.insightIconContainer}>
+                <MaterialCommunityIcons name="trending-up" size={24} color="#fff" />
+            </View>
           </View>
-          <Text style={styles.earningsAmount}>₹0</Text>
+          <Text style={styles.mainAmount}>₹0</Text>
+          <View style={styles.viewDetailsRow}>
+            <Text style={styles.viewDetailsText}>View full breakdown</Text>
+            <MaterialIcons name="chevron-right" size={20} color="rgba(255,255,255,0.7)" />
+          </View>
         </TouchableOpacity>
 
-        {/* Pocket Section Divider */}
-        <View style={styles.sectionDivider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>POCKET</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        {/* Pocket Card */}
-        <View style={styles.pocketCard}>
-          <TouchableOpacity 
-            style={styles.listItem}
-            onPress={() => navigation.navigate('PocketBalance')}
-          >
-            <Text style={styles.listItemLabel}>Pocket balance</Text>
-            <View style={styles.listItemRight}>
-              <Text style={styles.listItemValueNegative}>-₹15</Text>
-              <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
-            </View>
-          </TouchableOpacity>
-
-          <View style={styles.horizontalLine} />
-
-          <TouchableOpacity 
-            style={styles.listItem}
-            onPress={() => setShowCashLimitModal(true)}
-          >
-            <Text style={styles.listItemLabel}>Available cash limit</Text>
-            <View style={styles.listItemRight}>
-              <Text style={styles.listItemValue}>₹735</Text>
-              <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
-            </View>
-          </TouchableOpacity>
-
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity style={styles.depositButton}>
-              <Text style={styles.depositButtonText}>Deposit</Text>
+        {/* Pocket Management Card */}
+        <View style={styles.managementCard}>
+            <Text style={styles.sectionHeader}>Pocket Balance</Text>
+            
+            <TouchableOpacity 
+                style={styles.balanceRow}
+                onPress={() => navigation.navigate('PocketBalance')}
+            >
+                <View style={styles.balanceMain}>
+                    <Text style={styles.balanceLabel}>Withdrawable</Text>
+                    <Text style={[styles.balanceValue, { color: '#FF5252' }]}>-₹15</Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={24} color={COLORS.muted} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.withdrawButton}>
-              <Text style={styles.withdrawButtonText}>Withdraw</Text>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity 
+                style={styles.balanceRow}
+                onPress={() => setShowCashLimitModal(true)}
+            >
+                <View style={styles.balanceMain}>
+                    <Text style={styles.balanceLabel}>Cash Collection Limit</Text>
+                    <Text style={styles.balanceValue}>₹735</Text>
+                </View>
+                <MaterialIcons name="info-outline" size={22} color={COLORS.primary} />
             </TouchableOpacity>
-          </View>
-        </View>
 
-        {/* Pending Fees Item */}
-        <TouchableOpacity 
-          style={styles.standaloneItem}
-          onPress={() => navigation.navigate('JoiningFees')}
-        >
-          <MaterialIcons name="account-balance-wallet" size={24} color={COLORS.textPrimary} style={styles.itemIcon} />
-          <View style={styles.itemContent}>
-            <View style={styles.ongoingBadge}>
-              <Text style={styles.ongoingText}>Ongoing</Text>
+            <View style={styles.actionButtonsRow}>
+                <TouchableOpacity style={[styles.actionBtn, { backgroundColor: COLORS.primary }]}>
+                    <Text style={styles.actionBtnText}>Deposit Cash</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.actionBtn, { backgroundColor: COLORS.secondary }]}>
+                    <Text style={[styles.actionBtnText, { color: COLORS.primary }]}>Withdraw</Text>
+                </TouchableOpacity>
             </View>
-            <Text style={styles.itemLabel}>Pending joining fees</Text>
-          </View>
-          <View style={styles.listItemRight}>
-            <Text style={styles.listItemValue}>₹1750</Text>
-            <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
-          </View>
-        </TouchableOpacity>
-
-        {/* Customer Tips Item */}
-        <TouchableOpacity 
-          style={styles.standaloneItem}
-          onPress={() => navigation.navigate('CustomerTips')}
-        >
-          <MaterialIcons name="payments" size={24} color={COLORS.textPrimary} style={styles.itemIcon} />
-          <View style={styles.itemContent}>
-            <Text style={styles.itemLabel}>Customer tips balance</Text>
-          </View>
-          <View style={styles.listItemRight}>
-            <Text style={styles.listItemValue}>₹0</Text>
-            <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
-          </View>
-        </TouchableOpacity>
-
-        {/* More Services Divider */}
-        <View style={styles.sectionDivider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>MORE SERVICES</Text>
-          <View style={styles.dividerLine} />
         </View>
 
-        {/* Payout Item */}
-        <TouchableOpacity style={styles.standaloneItem}>
-          <MaterialIcons name="account-balance" size={24} color={COLORS.textPrimary} style={styles.itemIcon} />
-          <View style={styles.itemContent}>
-            <Text style={styles.itemLabel}>Payout</Text>
-          </View>
-          <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
-        </TouchableOpacity>
+        {/* Secondary Services Area */}
+        <View style={styles.servicesGrid}>
+            <TouchableOpacity 
+                style={styles.serviceItem}
+                onPress={() => navigation.navigate('JoiningFees')}
+            >
+                <View style={[styles.serviceIconWrap, { backgroundColor: '#E3F2FD' }]}>
+                    <MaterialCommunityIcons name="shield-check-outline" size={24} color="#1E88E5" />
+                </View>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.serviceTitle}>Joining Fees</Text>
+                    <Text style={styles.serviceStatus}>₹1,750 Pending</Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+                style={styles.serviceItem}
+                onPress={() => navigation.navigate('CustomerTips')}
+            >
+                <View style={[styles.serviceIconWrap, { backgroundColor: '#F1F8E9' }]}>
+                    <MaterialCommunityIcons name="hand-heart-outline" size={24} color="#43A047" />
+                </View>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.serviceTitle}>Customer Tips</Text>
+                    <Text style={styles.serviceStatus}>₹0 in balance</Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.serviceItem}>
+                <View style={[styles.serviceIconWrap, { backgroundColor: '#FFF3E0' }]}>
+                    <MaterialCommunityIcons name="bank-outline" size={24} color="#FB8C00" />
+                </View>
+                <View style={{ flex: 1 }}>
+                    <Text style={styles.serviceTitle}>Bank Settlement</Text>
+                    <Text style={styles.serviceStatus}>Weekly Payouts</Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
+            </TouchableOpacity>
+        </View>
 
       </ScrollView>
 
@@ -135,7 +142,7 @@ const WalletScreen = () => {
       <Modal
         visible={showCashLimitModal}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setShowCashLimitModal(false)}
       >
         <TouchableOpacity 
@@ -143,75 +150,52 @@ const WalletScreen = () => {
           activeOpacity={1} 
           onPress={() => setShowCashLimitModal(false)}
         >
-          <View style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Available cash limit</Text>
-              <TouchableOpacity onPress={() => setShowCashLimitModal(false)}>
-                <MaterialIcons name="close" size={24} color="#000" />
-              </TouchableOpacity>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
+            <View style={styles.modalHeaderRow}>
+                <Text style={styles.modalTitle}>Limit Insights</Text>
+                <TouchableOpacity onPress={() => setShowCashLimitModal(false)} style={styles.modalClose}>
+                    <MaterialIcons name="close" size={20} color={COLORS.textPrimary} />
+                </TouchableOpacity>
             </View>
 
-            <View style={styles.modalBody}>
-              <View style={styles.modalItem}>
-                <View style={styles.modalItemTitleRow}>
-                  <Text style={styles.modalItemLabel}>Total cash limit</Text>
-                  <Text style={styles.modalItemValue}>₹750</Text>
+            <View style={styles.modalStatsGrid}>
+                <View style={styles.modalStatCard}>
+                    <Text style={styles.mStatLabel}>Total Limit</Text>
+                    <Text style={styles.mStatValue}>₹750</Text>
                 </View>
-                <Text style={styles.modalItemSubtext}>Resets every Monday and increases with earnings</Text>
-              </View>
-
-              <View style={styles.modalLine} />
-
-              <View style={styles.modalItem}>
-                <View style={styles.modalItemTitleRow}>
-                   <Text style={styles.modalItemLabel}>Cash in hand</Text>
-                   <Text style={styles.modalItemValue}>₹0</Text>
+                <View style={styles.modalStatCard}>
+                    <Text style={styles.mStatLabel}>Available</Text>
+                    <Text style={[styles.mStatValue, { color: COLORS.primary }]}>₹735</Text>
                 </View>
-              </View>
+            </View>
 
-              <View style={styles.modalLine} />
-
-              <View style={styles.modalItem}>
-                <View style={styles.modalItemTitleRow}>
-                   <Text style={styles.modalItemLabel}>Deductions</Text>
-                   <Text style={styles.modalItemValue}>₹0</Text>
+            <View style={styles.limitBreakdown}>
+                <View style={styles.breakdownRow}>
+                    <Text style={styles.bLabel}>Cash in Hand</Text>
+                    <Text style={styles.bValue}>₹0</Text>
                 </View>
-              </View>
-
-              <View style={styles.modalLine} />
-
-              <View style={styles.modalItem}>
-                <View style={styles.modalItemTitleRow}>
-                   <Text style={styles.modalItemLabel}>Pocket withdrawals</Text>
-                   <Text style={styles.modalItemValue}>₹0</Text>
+                <View style={styles.breakdownRow}>
+                    <Text style={styles.bLabel}>Pocket Withdrawals</Text>
+                    <Text style={styles.bValue}>₹0</Text>
                 </View>
-              </View>
-
-              <View style={styles.modalLine} />
-
-              <View style={styles.modalItem}>
-                <View style={styles.modalItemTitleRow}>
-                   <Text style={styles.modalItemLabel}>Settlement adjustment</Text>
-                   <Text style={styles.modalItemValueNegative}>-₹15</Text>
+                <View style={styles.breakdownRow}>
+                    <Text style={styles.bLabel}>Settlement Adjustment</Text>
+                    <Text style={[styles.bValue, { color: '#FF5252' }]}>-₹15</Text>
                 </View>
-              </View>
+            </View>
 
-              <View style={styles.modalLine} />
+            <View style={styles.infoNote}>
+                <MaterialIcons name="info-outline" size={16} color={COLORS.muted} />
+                <Text style={styles.infoNoteText}>Your limit resets every Monday based on your activity performance.</Text>
+            </View>
 
-              <View style={styles.modalItem}>
-                <View style={styles.modalItemTitleRow}>
-                   <Text style={styles.modalItemLabelBold}>Available cash limit</Text>
-                   <Text style={styles.modalItemValueBold}>₹735</Text>
-                </View>
-              </View>
-
-              <TouchableOpacity 
-                style={styles.okayButton}
+            <TouchableOpacity 
+                style={styles.doneBtn}
                 onPress={() => setShowCashLimitModal(false)}
-              >
-                <Text style={styles.okayButtonText}>Okay</Text>
-              </TouchableOpacity>
-            </View>
+            >
+                <Text style={styles.doneBtnText}>Understood</Text>
+            </TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -222,240 +206,300 @@ const WalletScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+  },
+  helpButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
   },
   scrollContent: {
-    padding: 16,
+    padding: 20,
+    paddingBottom: 40,
   },
-  earningsCard: {
-    backgroundColor: '#1C1C1E', 
+  
+  // Earnings insight card
+  earningsInsightCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 24,
+    padding: 25,
+    marginBottom: 25,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  insightHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  insightLabelContainer: {
+    flex: 1,
+  },
+  insightLabel: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  insightPeriod: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginTop: 2,
+  },
+  insightIconContainer: {
+    width: 44,
+    height: 44,
     borderRadius: 12,
-    paddingVertical: 36,
-    paddingHorizontal: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
     alignItems: 'center',
+  },
+  mainAmount: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginTop: 20,
+  },
+  viewDetailsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.1)',
+    paddingTop: 15,
+  },
+  viewDetailsText: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 14,
+    fontWeight: '600',
+    flex: 1,
+  },
+
+  // Management Card
+  managementCard: {
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    padding: 20,
+    marginBottom: 25,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.05,
+    shadowRadius: 15,
+    elevation: 3,
+  },
+  sectionHeader: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
     marginBottom: 20,
   },
-  earningsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  earningsTitle: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '500',
-    marginRight: 4,
-  },
-  earningsAmount: {
-    color: COLORS.white,
-    fontSize: 42,
-    fontWeight: '700',
-  },
-  sectionDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 16,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E5E5EA',
-  },
-  dividerText: {
-    marginHorizontal: 12,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#8E8E93',
-    letterSpacing: 0.5,
-  },
-  pocketCard: {
-    backgroundColor: '#F2F2F7', // Slightly gray background for light mode depth
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 12,
-  },
-  listItem: {
+  balanceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    paddingVertical: 5,
   },
-  listItemLabel: {
-    fontSize: 15,
+  balanceMain: {
+    flex: 1,
+  },
+  balanceLabel: {
+    fontSize: 13,
+    color: COLORS.muted,
     fontWeight: '600',
-    color: '#1C1C1E',
   },
-  listItemRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  balanceValue: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+    marginTop: 2,
   },
-  listItemValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1C1C1E',
-    marginRight: 4,
-  },
-  listItemValueNegative: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1C1C1E', // In the image it's -15, not necessarily red, but highlighted. I'll stick to black as in image.
-    marginRight: 4,
-  },
-  horizontalLine: {
+  divider: {
     height: 1,
-    backgroundColor: '#E5E5EA',
-    marginHorizontal: 16,
+    backgroundColor: '#f5f5f5',
+    marginVertical: 15,
   },
-  buttonContainer: {
+  actionButtonsRow: {
     flexDirection: 'row',
-    padding: 12,
+    marginTop: 20,
     gap: 12,
   },
-  depositButton: {
+  actionBtn: {
     flex: 1,
-    backgroundColor: '#1C1C1E',
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
+    height: 50,
+    borderRadius: 15,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#3A3A3C',
-  },
-  depositButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  withdrawButton: {
-    flex: 1,
-    backgroundColor: '#C7C7CC',
-    paddingVertical: 14,
-    borderRadius: 10,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  withdrawButtonText: {
-    color: '#8E8E93',
-    fontSize: 16,
-    fontWeight: '700',
+  actionBtnText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 15,
   },
-  standaloneItem: {
+
+  // Services Area
+  servicesGrid: {
+    gap: 12,
+  },
+  serviceItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F2F2F7',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 10,
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
   },
-  itemIcon: {
-    marginRight: 16,
+  serviceIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
   },
-  itemContent: {
-    flex: 1,
-  },
-  itemLabel: {
+  serviceTitle: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#1C1C1E',
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
-  ongoingBadge: {
-    backgroundColor: '#3B82F6',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    alignSelf: 'flex-start',
-    marginBottom: 4,
+  serviceStatus: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 2,
   },
-  ongoingText: {
-    color: COLORS.white,
-    fontSize: 10,
-    fontWeight: '700',
-  },
+
+  // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'flex-end',
   },
-  modalContainer: {
-    backgroundColor: '#1C1C1E', // Matching the image's dark theme for the modal body content style if desired, or white for light mode. User said light mode only but image shows dark. Following light mode on dark backdrop.
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    minHeight: '60%',
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    padding: 25,
+    paddingBottom: 40,
   },
-  modalHeader: {
+  modalHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#eee',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 20,
+  },
+  modalHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#3A3A3C',
+    marginBottom: 25,
   },
   modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+  },
+  modalClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#f5f5f5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalStatsGrid: {
+    flexDirection: 'row',
+    gap: 15,
+    marginBottom: 25,
+  },
+  modalStatCard: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    padding: 15,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  mStatLabel: {
+    fontSize: 12,
+    color: COLORS.muted,
+    fontWeight: '600',
+  },
+  mStatValue: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#FFF',
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+    marginTop: 4,
   },
-  modalBody: {
-    padding: 20,
+  limitBreakdown: {
+    backgroundColor: COLORS.background,
+    borderRadius: 20,
+    padding: 15,
+    gap: 15,
+    marginBottom: 20,
   },
-  modalItem: {
-    paddingVertical: 16,
-  },
-  modalItemTitleRow: {
+  breakdownRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
   },
-  modalItemLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#FFF',
+  bLabel: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
   },
-  modalItemLabelBold: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FFF',
+  bValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
-  modalItemValue: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#FFF',
+  infoNote: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 5,
+    marginBottom: 25,
   },
-  modalItemValueNegative: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#E06D44',
-  },
-  modalItemValueBold: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FFF',
-  },
-  modalItemSubtext: {
+  infoNoteText: {
     fontSize: 12,
-    color: '#8E8E93',
-    marginTop: 4,
-    maxWidth: '80%',
+    color: COLORS.muted,
+    flex: 1,
+    lineHeight: 18,
   },
-  modalLine: {
-    height: 1,
-    backgroundColor: '#3A3A3C',
-  },
-  okayButton: {
-    backgroundColor: '#FFF',
-    paddingVertical: 14,
-    borderRadius: 8,
+  doneBtn: {
+    height: 56,
+    backgroundColor: COLORS.primary,
+    borderRadius: 18,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 40,
   },
-  okayButtonText: {
-    color: '#000',
+  doneBtnText: {
+    color: '#fff',
+    fontWeight: 'bold',
     fontSize: 16,
-    fontWeight: '700',
   },
 });
-
-
 
 export default WalletScreen;

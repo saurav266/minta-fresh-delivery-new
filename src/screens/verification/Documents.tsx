@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useVendorDocumentStore } from '../../store/document';
 import { RootStackParamList } from '../../types/type';
 import { useAuth } from '../../context/AuthContext';
+import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
 
 type DocumentType = 'aadhaar' | 'pan' | 'driverLicense';
 
@@ -29,7 +30,8 @@ const DocumentVerification = ({
   const [aadhaarInput, setAadhaarInput] = useState('');
   const [panInput, setPanInput] = useState('');
   const [driverLicenseInput, setDriverLicenseInput] = useState('');
-  const { deliveryId } = useAuth()
+  const { deliveryId } = useAuth();
+  const { data: currentDelivery } = useDeliveryPartner(deliveryId!);
 
   useEffect(() => {
     fetchDocument(deliveryId ?? '2');
@@ -160,7 +162,11 @@ const DocumentVerification = ({
       } else if (activeStep === 'pan') {
         setActiveStep('driverLicense');
       } else {
-        navigation.reset({ index: 0, routes: [{ name: 'VehicleSelection' }] });
+        if (currentDelivery?.data?.status === 'APPROVED') {
+          navigation.goBack();
+        } else {
+          navigation.navigate('VehicleSelection');
+        }
       }
     } catch {
       ToastAndroid.show(
@@ -390,8 +396,13 @@ const DocumentVerification = ({
         {allVerified && (
           <View
             style={styles.completeButton}
-            onTouchEnd={() =>
-              navigation.goBack()
+            onTouchEnd={() => {
+              if (currentDelivery?.data?.status === 'APPROVED') {
+                navigation.goBack();
+              } else {
+                navigation.navigate('VehicleSelection');
+              }
+            }
             }>
             <Text style={styles.completeButtonText}>
               🎉 Complete Verification & Continue

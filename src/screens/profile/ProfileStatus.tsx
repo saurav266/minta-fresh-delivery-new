@@ -90,7 +90,7 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
         navigation.reset({ index: 0, routes: [{ name: 'DeliveryBagPurchase' }] });
         break;
       case 'ADDRESS_NOT_FILLED':
-        navigation.reset({ index: 0, routes: [{ name: 'AddAddress' }] });
+        navigation.navigate('AddAddress');
         break;
       case 'APPROVED':
         setAuthStatus(true);

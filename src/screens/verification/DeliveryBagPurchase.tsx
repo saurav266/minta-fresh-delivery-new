@@ -34,10 +34,11 @@ const DeliveryBagPurchase = ({ navigation }: AppNavigation) => {
 
             await updateDeliveryPartner(deliveryId!, payload);
             refetch();
-            navigation.reset({
-                index: 0,
-                routes: [{ name: 'AddAddress' }],
-            });
+            if (currentDelivery?.data?.status === 'APPROVED') {
+                navigation.goBack();
+            } else {
+                navigation.navigate('AddAddress');
+            }
         } catch (error) {
             console.error('❌ Error in handlePurchase:', error);
         } finally {

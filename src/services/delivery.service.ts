@@ -52,7 +52,7 @@ export const updateDeliveryPartner = async (
 
 
     const response = await api.put<UpdateDeliveryPartnerResponse>(
-      `/delivery/delivery-partner?deliveryPartnerId=/${id}`,
+      `/delivery/delivery-partner?deliveryPartnerId=${id}`,
       formData,
       {
         headers: { "Content-Type": "multipart/form-data" },

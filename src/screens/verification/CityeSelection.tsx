@@ -68,7 +68,7 @@ const CitySelection = () => {
         queryClient.invalidateQueries({ queryKey: ['work-location'] });
         refetch();
         if (currentDelivery?.data.status !== 'APPROVED') {
-          navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });
+          navigation.navigate('PersonalDetails');
         } else {
           navigation.goBack();
         }

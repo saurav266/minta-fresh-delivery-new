@@ -19,6 +19,7 @@ import { RootStackParamList } from '../types/type';
 import BottomTab from './Bottom';
 import NotificationsScreen from '../screens/tabs/Notification';
 import { EarningsScreen, PocketBalanceScreen, WalletScreen, JoiningFeesScreen, CustomerTipsScreen } from '../screens/wallet';
+import BankDetails from '../screens/bank/BankDetails';
 
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -70,6 +71,7 @@ export default function StackNavigation() {
         <Stack.Screen name="PocketBalance" component={PocketBalanceScreen} />
         <Stack.Screen name="JoiningFees" component={JoiningFeesScreen} />
         <Stack.Screen name="CustomerTips" component={CustomerTipsScreen} />
+        <Stack.Screen name="BankDetails" component={BankDetails} />
       </Stack.Navigator>
     </NavigationContainer>
   );

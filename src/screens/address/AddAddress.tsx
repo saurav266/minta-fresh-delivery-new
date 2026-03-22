@@ -1,5 +1,5 @@
 import { AxiosError } from 'axios';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -15,6 +15,7 @@ import {
   ToastAndroid,
   TouchableOpacity,
   View,
+  BackHandler,
 } from 'react-native';
 import MapView, { Region } from 'react-native-maps';
 import api from '../../api/api';
@@ -33,6 +34,7 @@ import { LoadingOverlay } from '../../components/loader/Loading';
 import { AppNavigation } from '../../types/type';
 import { UpdateDeliveryPartnerData } from '../../types/delivery.types';
 import { updateDeliveryPartner } from '../../services/delivery.service';
+import { useFocusEffect } from '@react-navigation/native';
 
 const { height, width } = Dimensions.get('window');
 const OLA_API_KEY = 'AbLgb9uuCk5EsknyN9nd1hol4dk85ehUH7izgU1e';
@@ -58,6 +60,7 @@ interface PlaceDetails {
 }
 
 function AddAddress({ navigation }: AppNavigation) {
+
   const [showBottomSheet, setShowBottomSheet] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [completeAddress, setCompleteAddress] = useState('');
@@ -382,6 +385,23 @@ function AddAddress({ navigation }: AppNavigation) {
   const { deliveryId } = useAuth();
   const { data: currentDelivery, refetch } = useDeliveryPartner(deliveryId!);
 
+  // ✅ Handle physical back button (Android Hardware Back)
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        if (currentDelivery?.data?.status === 'APPROVED' && navigation.canGoBack()) {
+          navigation.goBack();
+        } else {
+          navigation.navigate('DeliveryBagPurchase');
+        }
+        return true; // Stop default behavior
+      };
+
+      const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => subscription.remove();
+    }, [currentDelivery?.data?.status, navigation]),
+  );
+
   console.log('currentDelivery', currentDelivery);
 
   // Prefill form with delivery partner data
@@ -410,7 +430,16 @@ function AddAddress({ navigation }: AppNavigation) {
       {/* Header */}
       <SafeAreaView style={styles.header}>
         <View style={styles.headerContent}>
-          <TouchableOpacity style={styles.backButton}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => {
+              if (currentDelivery?.data?.status === 'APPROVED' && navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('DeliveryBagPurchase');
+              }
+            }}
+          >
             <Text style={styles.backArrow}>←</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Confirm delivery location</Text>

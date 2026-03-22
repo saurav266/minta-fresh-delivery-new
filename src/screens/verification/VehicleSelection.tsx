@@ -60,13 +60,10 @@ const VehicleSelection = ({ navigation }: AppNavigation) => {
 
       await updateDeliveryPartner(deliveryId!, payload);
       refetch();
-      if (currentDelivery?.data?.status === 'VEHICLE_CHOOSE_NOT_DONE') {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'DeliveryBagPurchase' }],
-        });
-      } else {
+      if (currentDelivery?.data?.status === 'APPROVED') {
         navigation.goBack();
+      } else {
+        navigation.navigate('DeliveryBagPurchase');
       }
     } catch (error) {
       console.error('❌ Error in handleNext:', error);

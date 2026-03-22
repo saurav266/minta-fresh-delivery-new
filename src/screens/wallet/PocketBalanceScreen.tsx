@@ -6,98 +6,120 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../themes/theme';
+
+const { width } = Dimensions.get('window');
 
 const PocketBalanceScreen = () => {
   const navigation = useNavigation();
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
       
-      {/* Header */}
+      {/* Premium Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <MaterialIcons name="arrow-back" size={24} color="#000" />
+          <MaterialIcons name="arrow-back" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Pocket balance</Text>
+        <Text style={styles.headerTitle}>Pocket Management</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Warning Banner */}
-        <View style={styles.warningBanner}>
-          <MaterialIcons name="error" size={24} color="#000" />
-          <View style={styles.warningContent}>
-            <Text style={styles.warningTitle}>Withdraw currently disabled</Text>
-            <Text style={styles.warningSubText}>Withdrawable amount is ₹0</Text>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Modern Floating Warning */}
+        <View style={styles.floatingWarning}>
+          <View style={styles.warningIconBubble}>
+            <MaterialIcons name="lock-outline" size={20} color="#FF9800" />
+          </View>
+          <View style={styles.warningTextGroup}>
+            <Text style={styles.warningMain}>Withdrawal is Currently Locked</Text>
+            <Text style={styles.warningDesc}>Withdrawable amount must be ₹300+</Text>
           </View>
         </View>
 
-        {/* Withdraw Section */}
-        <View style={styles.withdrawSection}>
-          <Text style={styles.withdrawLabel}>Withdraw amount</Text>
-          <Text style={styles.withdrawAmount}>₹0</Text>
-          <TouchableOpacity style={styles.withdrawButton} disabled>
-             <Text style={styles.withdrawButtonText}>Withdraw</Text>
-          </TouchableOpacity>
+        {/* Highlight Card for Withdrawals */}
+        <View style={styles.withdrawalActionCard}>
+           <Text style={styles.actionLabel}>Available for Transfer</Text>
+           <Text style={styles.totalBalanceText}>₹0</Text>
+           <View style={styles.dotDivider} />
+           <TouchableOpacity style={styles.mainWithdrawBtn} disabled>
+              <Text style={styles.withdrawBtnTxt}>Transfer to Bank</Text>
+           </TouchableOpacity>
         </View>
 
-        {/* Pocket Details Divider */}
-        <View style={styles.sectionDivider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>POCKET DETAILS • 9 MAR - 15 MAR</Text>
-          <View style={styles.dividerLine} />
+        {/* Detailed Breakdown Section */}
+        <View style={styles.breakdownHeader}>
+          <Text style={styles.breakdownTitle}>Statement Details</Text>
+          <Text style={styles.breakdownPeriod}>9 Mar - 15 Mar</Text>
         </View>
 
-        {/* Details List */}
-        <View style={styles.detailsList}>
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Earnings</Text>
-             <Text style={styles.detailValueNegative}>-₹15</Text>
-          </View>
-          <View style={styles.horizontalLine} />
-          
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Amount withdrawn</Text>
-             <Text style={styles.detailValue}>₹0</Text>
-          </View>
-          <View style={styles.horizontalLine} />
+        <View style={styles.detailsContainer}>
+           <View style={styles.detailRow}>
+              <View style={styles.labelCol}>
+                 <Text style={styles.dLabel}>Earnings for Period</Text>
+              </View>
+              <Text style={[styles.dValue, { color: '#FF5252' }]}>-₹15</Text>
+           </View>
 
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Cash collected</Text>
-             <Text style={styles.detailValue}>₹0</Text>
-          </View>
-          <View style={styles.horizontalLine} />
+           <View style={styles.rowDivider} />
 
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Deductions</Text>
-             <Text style={styles.detailValue}>₹0</Text>
-          </View>
-          <View style={styles.horizontalLine} />
+           <View style={styles.detailRow}>
+              <View style={styles.labelCol}>
+                 <Text style={styles.dLabel}>Previously Withdrawn</Text>
+              </View>
+              <Text style={styles.dValue}>₹0</Text>
+           </View>
 
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabel}>Pocket balance</Text>
-             <Text style={styles.detailValueNegative}>-₹15</Text>
-          </View>
-          <View style={styles.horizontalLine} />
+           <View style={styles.rowDivider} />
 
-          <View style={[styles.detailItem, { alignItems: 'flex-start' }]}>
-             <View>
-                <Text style={styles.detailLabel}>Min. balance required</Text>
-                <Text style={styles.detailSubText}>Resets every Monday and increases with earnings</Text>
-             </View>
-             <Text style={styles.detailValue}>₹300</Text>
-          </View>
-          <View style={styles.horizontalLine} />
+           <View style={styles.detailRow}>
+              <View style={styles.labelCol}>
+                 <Text style={styles.dLabel}>Collections (Cash)</Text>
+              </View>
+              <Text style={styles.dValue}>₹0</Text>
+           </View>
 
-          <View style={styles.detailItem}>
-             <Text style={styles.detailLabelBold}>Withdrawable amount</Text>
-             <Text style={styles.detailValueBold}>₹0</Text>
-          </View>
+           <View style={styles.rowDivider} />
+
+           <View style={styles.detailRow}>
+              <View style={styles.labelCol}>
+                 <Text style={styles.dLabel}>Deductions & Adjustments</Text>
+              </View>
+              <Text style={styles.dValue}>₹0</Text>
+           </View>
+
+           <View style={styles.rowDivider} />
+
+           <View style={styles.detailRow}>
+              <View style={styles.labelCol}>
+                 <Text style={styles.dLabel}>Weekly Pocket Balance</Text>
+              </View>
+              <Text style={[styles.dValue, { color: '#FF5252' }]}>-₹15</Text>
+           </View>
+
+           <View style={styles.rowDivider} />
+
+           <View style={styles.detailRow}>
+              <View style={styles.labelCol}>
+                 <Text style={styles.dLabelHeavy}>Minimum Balance Req.</Text>
+                 <Text style={styles.labelSub}>This amount is held to manage your fuel & maintenance limit</Text>
+              </View>
+              <Text style={styles.dValueHeavy}>₹300</Text>
+           </View>
+        </View>
+
+        {/* Summary Footer */}
+        <View style={styles.summaryFooter}>
+            <View style={styles.finalTotalRow}>
+                <Text style={styles.finalLabel}>Final Withdrawable Amount</Text>
+                <Text style={styles.finalValue}>₹0</Text>
+            </View>
         </View>
 
       </ScrollView>
@@ -108,136 +130,206 @@ const PocketBalanceScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    gap: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    gap: 15,
   },
   backButton: {
-    padding: 4,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#000',
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
   scrollContent: {
-    paddingBottom: 24,
+    padding: 20,
   },
-  warningBanner: {
+  
+  // Floating Warning
+  floatingWarning: {
     flexDirection: 'row',
-    backgroundColor: '#FFCC00',
-    padding: 16,
+    backgroundColor: '#fff',
+    padding: 18,
+    borderRadius: 20,
+    marginBottom: 25,
     alignItems: 'center',
-    gap: 12,
+    borderWidth: 1,
+    borderColor: '#eee',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
-  warningContent: {
+  warningIconBubble: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFF3E0',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 15,
+  },
+  warningTextGroup: {
     flex: 1,
   },
-  warningTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#000',
+  warningMain: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
-  warningSubText: {
-    fontSize: 13,
-    color: '#000',
+  warningDesc: {
+    fontSize: 12,
+    color: COLORS.muted,
     marginTop: 2,
   },
-  withdrawSection: {
-    padding: 24,
+
+  // Withdrawal Card
+  withdrawalActionCard: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 24,
+    padding: 30,
     alignItems: 'center',
-    backgroundColor: '#F2F2F7',
+    marginBottom: 30,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 15,
+    elevation: 8,
   },
-  withdrawLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#000',
-    marginBottom: 8,
+  actionLabel: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+    fontWeight: '600',
+    marginBottom: 10,
   },
-  withdrawAmount: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#000',
-    marginBottom: 24,
+  totalBalanceText: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#fff',
   },
-  withdrawButton: {
-    backgroundColor: '#666',
+  dotDivider: {
+    width: 40,
+    height: 4,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 2,
+    marginVertical: 25,
+  },
+  mainWithdrawBtn: {
+    backgroundColor: 'rgba(0,0,0,0.3)',
     width: '100%',
-    paddingVertical: 14,
-    borderRadius: 8,
+    height: 54,
+    borderRadius: 15,
+    justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  withdrawButtonText: {
-    color: '#AAA',
-    fontSize: 18,
-    fontWeight: '700',
+  withdrawBtnTxt: {
+    color: 'rgba(255,255,255,0.4)',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
-  sectionDivider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginVertical: 24,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E5E5EA',
-  },
-  dividerText: {
-    marginHorizontal: 12,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#000',
-    letterSpacing: 0.5,
-  },
-  detailsList: {
-    paddingHorizontal: 16,
-  },
-  detailItem: {
+
+  // Breakdown Section
+  breakdownHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 16,
+    marginBottom: 20,
+    paddingHorizontal: 5,
   },
-  horizontalLine: {
-    height: 1,
-    backgroundColor: '#F2F2F7',
+  breakdownTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
-  detailLabel: {
-    fontSize: 15,
+  breakdownPeriod: {
+    fontSize: 13,
+    color: COLORS.muted,
     fontWeight: '600',
-    color: '#666',
   },
-  detailLabelBold: {
+  detailsContainer: {
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  labelCol: {
+    flex: 1,
+  },
+  dLabel: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  dLabelHeavy: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#000',
+    color: COLORS.textPrimary,
+    fontWeight: 'bold',
   },
-  detailSubText: {
-    fontSize: 12,
-    color: '#8E8E93',
+  labelSub: {
+    fontSize: 11,
+    color: COLORS.muted,
     marginTop: 4,
-    maxWidth: '80%',
+    lineHeight: 16,
+    paddingRight: 10,
   },
-  detailValue: {
+  dValue: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#000',
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
-  detailValueNegative: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#E06D44', // Orange-ish as in image
+  dValueHeavy: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
-  detailValueBold: {
+  rowDivider: {
+    height: 1,
+    backgroundColor: '#f5f5f5',
+  },
+
+  // Footer
+  summaryFooter: {
+    marginTop: 25,
+    paddingBottom: 40,
+  },
+  finalTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.secondary,
+    padding: 20,
+    borderRadius: 18,
+    alignItems: 'center',
+  },
+  finalLabel: {
     fontSize: 15,
-    fontWeight: '700',
-    color: '#000',
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+  },
+  finalValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.primary,
   },
 });
 

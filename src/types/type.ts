@@ -44,6 +44,7 @@ export type RootStackParamList = {
   PocketBalance: undefined;
   JoiningFees: undefined;
   CustomerTips: undefined;
+  BankDetails: undefined;
 };
 
 export interface GigSlot {

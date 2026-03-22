@@ -99,10 +99,14 @@ const PersonalDetails = () => {
       await updateDeliveryPartner(deliveryId!, payload, image);
       refetch();
 
-      if (currentDelivery?.data.status === 'PERSONAL_DETAILS_NOT_FILLED') {
-        navigation.reset({ index: 0, routes: [{ name: 'Documents' }] });
+      if (currentDelivery?.data.status === 'APPROVED') {
+        if (navigation.canGoBack()) {
+          navigation.goBack();
+        } else {
+          navigation.navigate('ProfileStatus');
+        }
       } else {
-        navigation.goBack();
+        navigation.navigate('Documents');
       }
     } catch (error: any) {
       console.error('❌ Error in handleNext:', error);
@@ -145,7 +149,13 @@ const PersonalDetails = () => {
             <View style={styles.navBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() => {
+                  if (navigation.canGoBack()) {
+                    navigation.goBack();
+                  } else {
+                    navigation.navigate('CitySelection');
+                  }
+                }}
               >
                 <Icon name="arrow-left" size={24} color={COLORS.white} />
               </TouchableOpacity>
