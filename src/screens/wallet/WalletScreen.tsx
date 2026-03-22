@@ -136,6 +136,7 @@ const WalletScreen = () => {
             </TouchableOpacity>
         </View>
 
+        <View style={{ height: 80 }} />
       </ScrollView>
 
       {/* Cash Limit Modal */}

@@ -47,9 +47,33 @@ const CitySelection = () => {
   );
   const areas = areasData?.data ?? [];
 
-  // Reset area when city changes
+  // 1. Persist City Selection
   useEffect(() => {
-    setSelectedArea(null);
+    if (cities.length > 0 && currentDelivery?.data.workLocation?.cityId && !selectedCity) {
+      const cityId = currentDelivery.data.workLocation.cityId;
+      const foundCity = cities.find((c: City) => c.id.toString() === cityId.toString());
+      if (foundCity) {
+        setSelectedCity(foundCity);
+      }
+    }
+  }, [cities, currentDelivery?.data.workLocation?.cityId]);
+
+  // 2. Persist Area Selection
+  useEffect(() => {
+    if (areas.length > 0 && currentDelivery?.data.workLocation?.areaId && !selectedArea) {
+      const areaId = currentDelivery.data.workLocation.areaId;
+      const foundArea = areas.find((a: Area) => a.id.toString() === areaId.toString());
+      if (foundArea) {
+        setSelectedArea(foundArea);
+      }
+    }
+  }, [areas, currentDelivery?.data.workLocation?.areaId]);
+
+  // Reset area when city changes manually (if it doesn't match the current stored work location)
+  useEffect(() => {
+    if (selectedCity && selectedArea && selectedArea.cityId !== selectedCity.id) {
+       setSelectedArea(null);
+    }
   }, [selectedCity?.id]);
 
   const handleNext = async () => {

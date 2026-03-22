@@ -15,105 +15,101 @@ import { COLORS } from '../../themes/theme';
 
 const { width } = Dimensions.get('window');
 
+interface Order {
+    id: string;
+    date: string;
+    status: string;
+    statusColor: string;
+    vendor: string;
+    vendorAddress: string;
+    customer: string;
+    customerAddress: string;
+    earning?: string;
+    distance: string;
+    time?: string;
+    actions: string[];
+}
+
 const MyOrdersScreen = () => {
     const [activeTab, setActiveTab] = useState('All');
-
     const tabs = ['All', 'Pending', 'Active', 'Delivered', 'Cancelled'];
 
-    // Mock orders with refined data
-    const orders = [
+    // Mock orders with realistic logistics data
+    const orders: Order[] = [
         {
-            id: '12345',
+            id: 'ORD-82931',
             date: 'Today, 02:30 PM',
             status: 'Pending',
-            statusColor: '#F59E0B',
-            vendor: 'Fresh Meats',
-            vendorAddress: '123 Market St, Metrovillle',
-            customer: 'Jane Doe',
-            customerAddress: '456 Home Ave, Suburbia',
+            statusColor: '#EF4444',
+            vendor: 'Prime Fresh Meats',
+            vendorAddress: 'Block A, Market Street, Ranchi',
+            customer: 'Aditya Singh',
+            customerAddress: 'Flat 402, Green Valley Apartments',
             earning: '₹120',
-            actions: ['reject', 'accept'],
+            distance: '3.2 km',
+            time: '12 mins',
+            actions: ['reject', 'accept'] as string[],
         },
         {
-            id: '12332',
+            id: 'ORD-77210',
             date: 'Today, 02:15 PM',
-            status: 'Accepted',
-            statusColor: '#8719C6',
-            vendor: 'The Butcher Shop',
-            vendorAddress: '789 Commerce Rd, Downtown',
-            customer: 'John Smith',
-            customerAddress: '101 Residential Blvd, Uptown',
-            timer: '08:32',
-            actions: ['navigate'],
+            status: 'Picked Up',
+            statusColor: '#F59E0B',
+            vendor: 'The Urban Butcher',
+            vendorAddress: 'Main Road, Hinoo, Ranchi',
+            customer: 'Rohan Verma',
+            customerAddress: 'House 12, Road No. 4, Bariatu',
+            distance: '5.8 km',
+            time: '22 mins',
+            actions: ['navigate', 'delivered'] as string[],
         },
         {
-            id: '12210',
-            date: 'Today, 01:50 PM',
-            status: 'In Transit',
+            id: 'ORD-66102',
+            date: 'Yesterday, 08:45 PM',
+            status: 'Delivered',
             statusColor: '#10B981',
             vendor: 'Quality Cuts',
-            vendorAddress: '555 Downtown Ave, City Center',
-            customer: 'Emily White',
-            customerAddress: '222 Suburb Ln, Westside',
-            actions: ['delivered'],
-        },
-        {
-            id: '12109',
-            date: 'May 21, 04:30 PM',
-            status: 'Delivered',
-            statusColor: '#6B7280',
-            vendor: 'Meat Masters',
-            vendorAddress: '321 Butcher Ln, Old Town',
-            customer: 'Sarah Jones',
-            customerAddress: '987 Residence St, East End',
+            vendorAddress: 'Piska More, Hehal, Ranchi',
+            customer: 'Sania Mirza',
+            customerAddress: 'Sector II, Dhurwa, Ranchi',
             earning: '₹145',
-            actions: [],
+            distance: '4.5 km',
+            actions: [] as string[],
         },
     ];
 
     const filteredOrders = activeTab === 'All' 
         ? orders 
         : orders.filter(o => {
-            if (activeTab === 'Active') return ['Accepted', 'In Transit', 'Picked Up'].includes(o.status);
+            if (activeTab === 'Active') return ['Accepted', 'In Transit', 'Picked Up', 'Arrived'].includes(o.status);
             return o.status === activeTab;
         });
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
+            <StatusBar barStyle="dark-content" />
 
-            {/* Premium Header */}
+            {/* Uber-style Header */}
             <View style={styles.header}>
                 <View>
-                    <Text style={styles.headerSubtitle}>History & Active</Text>
-                    <Text style={styles.headerTitle}>Deliveries</Text>
+                    <Text style={styles.headerSubtitle}>DELIVERY LOGS</Text>
+                    <Text style={styles.headerTitle}>Daily Orders</Text>
                 </View>
-                <TouchableOpacity style={styles.filterButton}>
-                    <MaterialCommunityIcons name="filter-variant" size={24} color={COLORS.primary} />
+                <TouchableOpacity style={styles.iconCircle}>
+                    <MaterialCommunityIcons name="calendar-month" size={22} color={COLORS.primary} />
                 </TouchableOpacity>
             </View>
 
-            {/* Segmented Control - Pill Design */}
-            <View style={styles.tabWrapper}>
-                <ScrollView 
-                    horizontal 
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.tabContent}
-                >
+            {/* Clean Tab Bar */}
+            <View style={styles.tabContainer}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabContent}>
                     {tabs.map((tab) => (
                         <TouchableOpacity
                             key={tab}
-                            style={[
-                                styles.tabItem,
-                                activeTab === tab && styles.tabItemActive,
-                            ]}
+                            style={[styles.tabBtn, activeTab === tab && styles.tabBtnActive]}
                             onPress={() => setActiveTab(tab)}
                         >
-                            <Text
-                                style={[
-                                    styles.tabText,
-                                    activeTab === tab && styles.tabTextActive,
-                                ]}
-                            >
+                            <Text style={[styles.tabLabel, activeTab === tab && styles.tabLabelActive]}>
                                 {tab}
                             </Text>
                         </TouchableOpacity>
@@ -121,96 +117,108 @@ const MyOrdersScreen = () => {
                 </ScrollView>
             </View>
 
-            {/* Orders List */}
+            {/* Orders Feed */}
             <ScrollView
-                style={styles.scrollView}
+                style={styles.feed}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={styles.feedContent}
             >
                 {filteredOrders.length === 0 ? (
-                    <View style={styles.emptyContainer}>
-                        <View style={styles.emptyIconCircle}>
-                            <MaterialCommunityIcons name="package-variant" size={48} color={COLORS.muted} />
-                        </View>
-                        <Text style={styles.emptyTitle}>No {activeTab} Orders</Text>
-                        <Text style={styles.emptyDesc}>When you accept or complete a delivery, it will appear here.</Text>
+                    <View style={styles.emptyWrap}>
+                        <MaterialCommunityIcons name="clipboard-text-outline" size={60} color="#E2E8F0" />
+                        <Text style={styles.emptyTitle}>No Orders Yet</Text>
+                        <Text style={styles.emptySub}>Your {activeTab.toLowerCase()} orders will be listed here.</Text>
                     </View>
                 ) : (
                     filteredOrders.map((order) => (
-                        <View key={order.id} style={styles.orderCard}>
-                            {/* Card Header */}
-                            <View style={styles.cardTop}>
-                                <View style={styles.orderIdentity}>
-                                    <Text style={styles.orderIdText}>#{order.id}</Text>
-                                    <Text style={styles.orderDate}>{order.date}</Text>
+                        <TouchableOpacity key={order.id} style={styles.card} activeOpacity={0.9}>
+                            {/* Card Header: Order ID & Status */}
+                            <View style={styles.cardHeader}>
+                                <View style={styles.idBadge}>
+                                    <Text style={styles.idText}>{order.id}</Text>
+                                    <View style={styles.dot} />
+                                    <Text style={styles.timeText}>{order.date.split(',')[1].trim()}</Text>
                                 </View>
-                                <View style={[styles.statusTag, { backgroundColor: order.statusColor + '15' }]}>
-                                    <Text style={[styles.statusTagText, { color: order.statusColor }]}>
-                                        {order.status.toUpperCase()}
-                                    </Text>
+                                <View style={[styles.statusPill, { backgroundColor: order.statusColor + '15' }]}>
+                                    <View style={[styles.statusDot, { backgroundColor: order.statusColor }]} />
+                                    <Text style={[styles.statusLabel, { color: order.statusColor }]}>{order.status}</Text>
                                 </View>
                             </View>
 
-                            {/* Center Section: Timeline Style */}
-                            <View style={styles.routingArea}>
-                                <View style={styles.routingVisual}>
-                                    <View style={[styles.routeDot, { backgroundColor: COLORS.primary }]} />
-                                    <View style={styles.routeLine} />
-                                    <View style={[styles.routeDot, { backgroundColor: COLORS.highlight, borderRadius: 2 }]} />
+                            {/* Logistics: Journey Visual */}
+                            <View style={styles.journey}>
+                                <View style={styles.journeyLineWrap}>
+                                    <View style={styles.pickDot} />
+                                    <View style={styles.dottedLine} />
+                                    <View style={styles.dropSquare} />
                                 </View>
                                 
-                                <View style={styles.routeDetails}>
-                                    <View style={styles.stopInfo}>
+                                <View style={styles.journeyDetails}>
+                                    <View style={styles.stop}>
+                                        <Text style={styles.stopType}>PICKUP</Text>
                                         <Text style={styles.stopName}>{order.vendor}</Text>
-                                        <Text style={styles.stopAddress} numberOfLines={1}>{order.vendorAddress}</Text>
+                                        <Text style={styles.stopLoc} numberOfLines={1}>{order.vendorAddress}</Text>
                                     </View>
-                                    <View style={{ height: 20 }} />
-                                    <View style={styles.stopInfo}>
+                                    
+                                    <View style={styles.stop}>
+                                        <Text style={styles.stopType}>DROP</Text>
                                         <Text style={styles.stopName}>{order.customer}</Text>
-                                        <Text style={styles.stopAddress} numberOfLines={1}>{order.customerAddress}</Text>
+                                        <Text style={styles.stopLoc} numberOfLines={1}>{order.customerAddress}</Text>
                                     </View>
                                 </View>
                             </View>
 
-                            <View style={styles.divider} />
-
-                            {/* Footer & Actions */}
-                            <View style={styles.cardFooter}>
-                                <View style={styles.footerInfo}>
-                                    <Text style={styles.infoLabel}>EARNING</Text>
-                                    <Text style={styles.infoVal}>{order.earning || '--'}</Text>
+                            {/* Stats Row */}
+                            <View style={styles.statsRow}>
+                                <View style={styles.stat}>
+                                    <MaterialCommunityIcons name="map-marker-distance" size={16} color={COLORS.muted} />
+                                    <Text style={styles.statText}>{order.distance}</Text>
                                 </View>
+                                {order.time && (
+                                    <View style={styles.stat}>
+                                        <MaterialCommunityIcons name="clock-outline" size={16} color={COLORS.muted} />
+                                        <Text style={styles.statText}>{order.time}</Text>
+                                    </View>
+                                )}
+                                {order.earning && (
+                                    <View style={[styles.stat, styles.earningStat]}>
+                                        <Text style={styles.earningLabel}>Earned</Text>
+                                        <Text style={styles.earningValue}>{order.earning}</Text>
+                                    </View>
+                                )}
+                            </View>
 
-                                <View style={styles.actionsBox}>
+                            {/* Actions */}
+                            {order.actions.length > 0 && (
+                                <View style={styles.actionGrid}>
                                     {order.actions.includes('reject') && (
-                                        <TouchableOpacity style={styles.btnSecondary}>
-                                            <Text style={styles.btnSecondaryText}>Skip</Text>
+                                        <TouchableOpacity style={styles.secondaryBtn}>
+                                            <Text style={styles.secondaryBtnText}>Decline</Text>
                                         </TouchableOpacity>
                                     )}
                                     {order.actions.includes('accept') && (
-                                        <TouchableOpacity style={styles.btnPrimary}>
-                                            <Text style={styles.btnPrimaryText}>Accept</Text>
+                                        <TouchableOpacity style={styles.primaryBtn}>
+                                            <Text style={styles.primaryBtnText}>Accept Order</Text>
                                         </TouchableOpacity>
                                     )}
                                     {order.actions.includes('navigate') && (
-                                        <TouchableOpacity style={styles.btnPrimaryFull}>
-                                            <MaterialIcons name="navigation" size={18} color="#fff" />
-                                            <Text style={styles.btnPrimaryText}>Navigate</Text>
+                                        <TouchableOpacity style={styles.activeBtn}>
+                                            <MaterialIcons name="navigation" size={20} color="#fff" />
+                                            <Text style={styles.activeBtnText}>Navigate</Text>
                                         </TouchableOpacity>
                                     )}
                                     {order.actions.includes('delivered') && (
-                                        <TouchableOpacity style={[styles.btnPrimaryFull, { backgroundColor: '#10B981' }]}>
-                                            <MaterialIcons name="check-circle" size={18} color="#fff" />
-                                            <Text style={styles.btnPrimaryText}>Complete</Text>
+                                        <TouchableOpacity style={[styles.activeBtn, { backgroundColor: '#10B981' }]}>
+                                            <MaterialIcons name="check-circle" size={20} color="#fff" />
+                                            <Text style={styles.activeBtnText}>Complete</Text>
                                         </TouchableOpacity>
                                     )}
                                 </View>
-                            </View>
-                        </View>
+                            )}
+                        </TouchableOpacity>
                     ))
                 )}
-                
-                <View style={{ height: 100 }} />
+                <View style={{ height: 120 }} />
             </ScrollView>
         </SafeAreaView>
     );
@@ -219,249 +227,277 @@ const MyOrdersScreen = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: '#F8FAFC',
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 15,
+        paddingHorizontal: 24,
+        paddingTop: 20,
+        paddingBottom: 15,
+        backgroundColor: '#fff',
     },
     headerSubtitle: {
-        fontSize: 12,
+        fontSize: 10,
+        fontWeight: '800',
         color: COLORS.muted,
-        fontWeight: 'bold',
-        letterSpacing: 1,
+        letterSpacing: 1.5,
     },
     headerTitle: {
-        fontSize: 28,
+        fontSize: 26,
         fontWeight: 'bold',
         color: COLORS.textPrimary,
-        marginTop: 2,
+        marginTop: 4,
     },
-    filterButton: {
+    iconCircle: {
         width: 44,
         height: 44,
-        borderRadius: 12,
-        backgroundColor: '#fff',
+        borderRadius: 22,
+        backgroundColor: '#F1F5F9',
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-        elevation: 2,
     },
-    tabWrapper: {
-        marginBottom: 10,
+    tabContainer: {
+        backgroundColor: '#fff',
+        paddingBottom: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F1F5F9',
     },
     tabContent: {
         paddingHorizontal: 20,
-        paddingVertical: 5,
-        gap: 10,
+        gap: 12,
     },
-    tabItem: {
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        borderRadius: 15,
-        backgroundColor: '#fff',
-        borderWidth: 1,
-        borderColor: '#f0f0f0',
+    tabBtn: {
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        borderRadius: 20,
+        backgroundColor: '#F1F5F9',
     },
-    tabItemActive: {
+    tabBtnActive: {
         backgroundColor: COLORS.primary,
-        borderColor: COLORS.primary,
     },
-    tabText: {
-        fontSize: 14,
-        fontWeight: 'bold',
+    tabLabel: {
+        fontSize: 13,
+        fontWeight: '700',
         color: COLORS.muted,
     },
-    tabTextActive: {
+    tabLabelActive: {
         color: '#fff',
     },
-    scrollView: {
+    feed: {
         flex: 1,
     },
-    scrollContent: {
+    feedContent: {
         padding: 20,
     },
-
-    // Order Card
-    orderCard: {
+    card: {
         backgroundColor: '#fff',
-        borderRadius: 24,
-        padding: 20,
-        marginBottom: 20,
+        borderRadius: 20,
+        padding: 16,
+        marginBottom: 16,
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 5 },
-        shadowOpacity: 0.05,
-        shadowRadius: 15,
-        elevation: 3,
-        borderWidth: 1,
-        borderColor: '#f5f5f5',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.04,
+        shadowRadius: 10,
+        elevation: 2,
     },
-    cardTop: {
+    cardHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'flex-start',
+        alignItems: 'center',
         marginBottom: 20,
     },
-    orderIdentity: {
-        flex: 1,
+    idBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
-    orderIdText: {
-        fontSize: 18,
-        fontWeight: 'bold',
+    idText: {
+        fontSize: 14,
+        fontWeight: '800',
         color: COLORS.textPrimary,
     },
-    orderDate: {
+    dot: {
+        width: 4,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: '#CBD5E1',
+        marginHorizontal: 8,
+    },
+    timeText: {
         fontSize: 12,
-        color: COLORS.muted,
-        marginTop: 2,
         fontWeight: '600',
+        color: COLORS.muted,
     },
-    statusTag: {
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 10,
-    },
-    statusTagText: {
-        fontSize: 10,
-        fontWeight: '900',
-        letterSpacing: 0.5,
-    },
-
-    // Routing Visuals
-    routingArea: {
+    statusPill: {
         flexDirection: 'row',
-        marginBottom: 25,
+        alignItems: 'center',
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
     },
-    routingVisual: {
+    statusDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        marginRight: 6,
+    },
+    statusLabel: {
+        fontSize: 11,
+        fontWeight: '900',
+        textTransform: 'uppercase',
+    },
+    journey: {
+        flexDirection: 'row',
+        marginBottom: 20,
+    },
+    journeyLineWrap: {
         width: 20,
         alignItems: 'center',
-        paddingTop: 5,
+        paddingTop: 6,
     },
-    routeDot: {
+    pickDot: {
         width: 10,
         height: 10,
         borderRadius: 5,
+        borderWidth: 2,
+        borderColor: COLORS.primary,
+        backgroundColor: '#fff',
     },
-    routeLine: {
-        width: 2,
-        height: 48,
-        backgroundColor: '#f0f0f0',
+    dottedLine: {
+        width: 1,
+        height: 45,
+        borderWidth: 1,
+        borderColor: '#E2E8F0',
+        borderStyle: 'dashed',
         marginVertical: 4,
     },
-    routeDetails: {
-        flex: 1,
-        paddingLeft: 15,
+    dropSquare: {
+        width: 10,
+        height: 10,
+        backgroundColor: '#000',
     },
-    stopInfo: {
+    journeyDetails: {
+        flex: 1,
+        paddingLeft: 16,
+        gap: 20,
+    },
+    stop: {
         justifyContent: 'center',
+    },
+    stopType: {
+        fontSize: 9,
+        fontWeight: '900',
+        color: COLORS.muted,
+        letterSpacing: 0.5,
+        marginBottom: 2,
     },
     stopName: {
         fontSize: 15,
         fontWeight: 'bold',
         color: COLORS.textPrimary,
     },
-    stopAddress: {
+    stopLoc: {
         fontSize: 12,
         color: COLORS.muted,
         marginTop: 2,
     },
-
-    divider: {
-        height: 1,
-        backgroundColor: '#f5f5f5',
-        marginBottom: 20,
-    },
-
-    // Footer
-    cardFooter: {
+    statsRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
+        alignItems: 'center',
+        borderTopWidth: 1,
+        borderTopColor: '#F1F5F9',
+        paddingTop: 16,
+        gap: 16,
+    },
+    stat: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+    },
+    statText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
+    },
+    earningStat: {
+        flex: 1,
+        justifyContent: 'flex-end',
+    },
+    earningLabel: {
+        fontSize: 11,
+        color: COLORS.muted,
+        fontWeight: '700',
+        marginRight: 6,
+    },
+    earningValue: {
+        fontSize: 18,
+        fontWeight: '900',
+        color: COLORS.primary,
+    },
+    actionGrid: {
+        flexDirection: 'row',
+        marginTop: 20,
+        gap: 12,
+    },
+    primaryBtn: {
+        flex: 1,
+        backgroundColor: COLORS.primary,
+        height: 48,
+        borderRadius: 14,
+        justifyContent: 'center',
         alignItems: 'center',
     },
-    footerInfo: {
+    primaryBtnText: {
+        color: '#fff',
+        fontSize: 15,
+        fontWeight: 'bold',
+    },
+    secondaryBtn: {
+        paddingHorizontal: 24,
+        height: 48,
+        borderRadius: 14,
+        backgroundColor: '#F1F5F9',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    secondaryBtnText: {
+        color: '#64748B',
+        fontSize: 15,
+        fontWeight: 'bold',
+    },
+    activeBtn: {
         flex: 1,
-    },
-    infoLabel: {
-        fontSize: 10,
-        color: COLORS.muted,
-        fontWeight: 'bold',
-        letterSpacing: 0.5,
-    },
-    infoVal: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: COLORS.primary,
-        marginTop: 2,
-    },
-    actionsBox: {
         flexDirection: 'row',
-        gap: 10,
-    },
-    btnPrimary: {
-        backgroundColor: COLORS.primary,
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        borderRadius: 12,
-    },
-    btnPrimaryFull: {
-        backgroundColor: COLORS.primary,
-        paddingHorizontal: 15,
-        paddingVertical: 10,
-        borderRadius: 12,
-        flexDirection: 'row',
+        backgroundColor: '#000',
+        height: 48,
+        borderRadius: 14,
+        justifyContent: 'center',
         alignItems: 'center',
         gap: 8,
     },
-    btnPrimaryText: {
+    activeBtnText: {
         color: '#fff',
-        fontSize: 14,
+        fontSize: 15,
         fontWeight: 'bold',
     },
-    btnSecondary: {
-        backgroundColor: COLORS.secondary,
-        paddingHorizontal: 20,
-        paddingVertical: 10,
-        borderRadius: 12,
-    },
-    btnSecondaryText: {
-        color: COLORS.primary,
-        fontSize: 14,
-        fontWeight: 'bold',
-    },
-
-    // Empty State
-    emptyContainer: {
+    emptyWrap: {
         alignItems: 'center',
         justifyContent: 'center',
-        marginTop: 80,
-    },
-    emptyIconCircle: {
-        width: 100,
-        height: 100,
-        borderRadius: 50,
-        backgroundColor: '#f5f5f5',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginBottom: 20,
+        marginTop: 100,
     },
     emptyTitle: {
-        fontSize: 20,
+        fontSize: 22,
         fontWeight: 'bold',
         color: COLORS.textPrimary,
+        marginTop: 20,
     },
-    emptyDesc: {
+    emptySub: {
         fontSize: 14,
         color: COLORS.muted,
+        marginTop: 8,
         textAlign: 'center',
-        marginTop: 10,
         paddingHorizontal: 40,
-        lineHeight: 20,
     },
 });
 

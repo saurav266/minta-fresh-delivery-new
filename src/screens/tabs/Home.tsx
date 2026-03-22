@@ -16,6 +16,8 @@ import {
   TouchableOpacity,
   View,
   StatusBar,
+  Animated,
+  Easing,
 } from 'react-native';
 import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -78,7 +80,23 @@ const App = () => {
   const { deliveryId } = useAuth();
   const { data: deliveryPartner } = useDeliveryPartner(deliveryId ?? '');
   const warnings = useWarningData();
+  const searchAnim = useRef(new Animated.Value(0)).current;
 
+  // --- RADAR ANIMATION ---
+  useEffect(() => {
+    if (deliveryPartner?.data.isOnline) {
+      Animated.loop(
+        Animated.timing(searchAnim, {
+          toValue: 1,
+          duration: 3000,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        })
+      ).start();
+    } else {
+      searchAnim.setValue(0);
+    }
+  }, [deliveryPartner?.data.isOnline]);
   const dynamicTopSlides = useMemo(() => {
     return warnings.map(w => ({
       id: w.id,
@@ -156,13 +174,41 @@ const App = () => {
             >
               <Marker coordinate={MAP_REGION}>
                 <View style={styles.mapMarker}>
-                  <View style={styles.mapMarkerPulse} />
                   <View style={styles.mapMarkerInner}>
                     <MaterialCommunityIcons name="moped" size={14} color="#fff" />
                   </View>
                 </View>
               </Marker>
             </MapView>
+
+            {/* LARGE RADAR OVERLAY */}
+            {deliveryPartner?.data.isOnline && (
+              <View style={styles.radarOverlay} pointerEvents="none">
+                {[0, 1, 2].map((i) => (
+                  <Animated.View
+                    key={i}
+                    style={[
+                      styles.bigRadarCircle,
+                      {
+                        transform: [{
+                          scale: searchAnim.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [0.2, 2.5 + i * 0.5],
+                          })
+                        }],
+                        opacity: searchAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [0.4, 0],
+                        }),
+                      }
+                    ]}
+                  />
+                ))}
+                <Animated.View style={[styles.searchingLabel, { opacity: searchAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.4, 1, 0.4] }) }]}>
+                  <Text style={styles.searchingText}>Searching for Orders...</Text>
+                </Animated.View>
+              </View>
+            )}
     
             {/* TOP COMMAND PANEL */}
             <View style={[styles.controlPanel, { top: insets.top + 10 }]}>
@@ -335,13 +381,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mapMarkerPulse: {
+  radarOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 50,
+  },
+  bigRadarCircle: {
     position: 'absolute',
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: COLORS.primary,
-    opacity: 0.15,
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    backgroundColor: 'rgba(135, 25, 198, 0.05)',
+  },
+  searchingLabel: {
+    position: 'absolute',
+    bottom: '40%',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  searchingText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
   },
   mapMarkerInner: {
     width: 26,

@@ -35,19 +35,6 @@ const JoiningFeesScreen = () => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Modern Audio Player Bubble */}
-        <View style={styles.audioPlayerBubble}>
-           <TouchableOpacity style={styles.playBtn}>
-              <MaterialIcons name="play-arrow" size={28} color="#fff" />
-           </TouchableOpacity>
-           <View style={styles.waveformWrap}>
-              <View style={styles.waveformDashed} />
-              <Text style={styles.audioHint}>Learn how it works</Text>
-           </View>
-           <TouchableOpacity style={styles.langBtn}>
-              <MaterialIcons name="translate" size={20} color={COLORS.primary} />
-           </TouchableOpacity>
-        </View>
 
         {/* Milestone Card */}
         <View style={styles.milestoneCard}>

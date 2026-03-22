@@ -145,6 +145,11 @@ export interface DeliveryPartner {
   bankAccounts?: DeliveryPartnerBankAccount[];
   documents?: DeliveryPartnerDocument | null;
   DeliveryPartnerWallet?: DeliveryPartnerWallet | null;
+  workLocation?: {
+    id: string;
+    cityId: string;
+    areaId: string;
+  } | null;
   createdAt: string;
   updatedAt: string;
 }
