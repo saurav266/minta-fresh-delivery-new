@@ -25,9 +25,9 @@ const GigSlotsScreen = () => {
   const route = useRoute<GigSlotsRouteProp>();
   const { gigId, date } = route.params;
 
-  const { getAvailableGigs, bookGigs } = useGigs();
+  const { getAvailableGigs, bookGigs, cancelGig } = useGigs();
   const { data: availableGigs, isLoading } = getAvailableGigs;
-  
+
   const [selectedSlotIds, setSelectedSlotIds] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<'All' | 'Open' | 'Booked'>('All');
 
@@ -69,22 +69,44 @@ const GigSlotsScreen = () => {
     });
   };
 
+  const handleCancelBooking = (slotId: string) => {
+    Alert.alert(
+      'Cancel Gig',
+      'Are you sure you want to cancel this gig booking?',
+      [
+        { text: 'No', style: 'cancel' },
+        {
+          text: 'Yes, Cancel',
+          style: 'destructive',
+          onPress: () => {
+            cancelGig.mutate(slotId, {
+              onSuccess: () => {
+                // Success
+              },
+              onError: (err: any) => Alert.alert('Error', err?.response?.data?.message || 'Failed to cancel gig')
+            });
+          }
+        }
+      ]
+    );
+  };
+
   const categorizeSlots = (slots: GigSlot[]) => {
     const categories: { [key: string]: GigSlot[] } = {
-        'Breakfast Gigs': [],
-        'Lunch Gigs': [],
-        'Snack Gigs': [],
-        'Dinner Gigs': [],
-        'Night Gigs': []
+      'Breakfast Gigs': [],
+      'Lunch Gigs': [],
+      'Snack Gigs': [],
+      'Dinner Gigs': [],
+      'Night Gigs': []
     };
 
     slots.forEach(slot => {
-        const hour = new Date(slot.startTime).getHours();
-        if (hour >= 6 && hour < 11) categories['Breakfast Gigs'].push(slot);
-        else if (hour >= 11 && hour < 15) categories['Lunch Gigs'].push(slot);
-        else if (hour >= 15 && hour < 18) categories['Snack Gigs'].push(slot);
-        else if (hour >= 18 && hour < 23) categories['Dinner Gigs'].push(slot);
-        else categories['Night Gigs'].push(slot);
+      const hour = new Date(slot.startTime).getHours();
+      if (hour >= 6 && hour < 11) categories['Breakfast Gigs'].push(slot);
+      else if (hour >= 11 && hour < 15) categories['Lunch Gigs'].push(slot);
+      else if (hour >= 15 && hour < 18) categories['Snack Gigs'].push(slot);
+      else if (hour >= 18 && hour < 23) categories['Dinner Gigs'].push(slot);
+      else categories['Night Gigs'].push(slot);
     });
 
     return categories;
@@ -96,30 +118,36 @@ const GigSlotsScreen = () => {
     const isSelected = selectedSlotIds.includes(slot.id);
     const isBooked = slot.isBookedByMe;
     const isFull = slot.isFull && !isBooked;
+    const isPassed = new Date(slot.startTime) < new Date();
 
     return (
       <TouchableOpacity
         key={slot.id}
-        style={[styles.slotCard, isBooked && styles.bookedSlotCard]}
-        disabled={isBooked || isFull}
-        onPress={() => toggleSlot(slot.id)}
+        style={[
+          styles.slotCard,
+          isBooked && styles.bookedSlotCard,
+          isPassed && !isBooked && { opacity: 0.5 }
+        ]}
+        disabled={(isFull || isPassed) && !isBooked}
+        onPress={() => isBooked ? handleCancelBooking(slot.id) : toggleSlot(slot.id)}
       >
         <View style={styles.slotInfo}>
           <Text style={styles.slotTime}>
             {format(new Date(slot.startTime), 'hh:mm a')} - {format(new Date(slot.endTime), 'hh:mm a')}
           </Text>
           <Text style={styles.slotRate}>₹{slot.hourlyRate} per hour</Text>
-          {isFull && <Text style={styles.fullText}>Gig full</Text>}
+          {isFull && !isPassed && <Text style={styles.fullText}>Gig full</Text>}
           {isBooked && <Text style={styles.bookedText}>Booked</Text>}
+          {isPassed && !isBooked && <Text style={styles.passedText}>Time Passed</Text>}
         </View>
 
-        {!isBooked && !isFull && (
+        {!isBooked && !isFull && !isPassed && (
           <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
             {isSelected && <MaterialIcons name="check" size={16} color="#fff" />}
           </View>
         )}
         {isBooked && (
-             <MaterialIcons name="check-circle" size={24} color="#10B981" />
+          <MaterialIcons name="check-circle" size={24} color="#10B981" />
         )}
       </TouchableOpacity>
     );
@@ -127,7 +155,7 @@ const GigSlotsScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      
+
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
@@ -162,17 +190,17 @@ const GigSlotsScreen = () => {
             return (
               <View key={category} style={styles.categorySection}>
                 <View style={styles.categoryHeader}>
-                    <View>
-                        <Text style={styles.categoryTitle}>{category}</Text>
-                        <Text style={styles.categorySub}>{slots.length} Gigs</Text>
-                    </View>
-                    <View style={styles.categoryIcon}>
-                         <MaterialIcons 
-                            name={category.includes('Breakfast') ? 'wb-sunny' : 'wb-cloudy'} 
-                            size={24} 
-                            color="#F59E0B" 
-                        />
-                    </View>
+                  <View>
+                    <Text style={styles.categoryTitle}>{category}</Text>
+                    <Text style={styles.categorySub}>{slots.length} Gigs</Text>
+                  </View>
+                  <View style={styles.categoryIcon}>
+                    <MaterialIcons
+                      name={category.includes('Breakfast') ? 'wb-sunny' : 'wb-cloudy'}
+                      size={24}
+                      color="#F59E0B"
+                    />
+                  </View>
                 </View>
 
                 {slots.map(renderSlot)}
@@ -187,9 +215,9 @@ const GigSlotsScreen = () => {
         <View style={styles.bottomBar}>
           <TouchableOpacity style={styles.continueButton} onPress={handleBook} disabled={bookGigs.isPending}>
             {bookGigs.isPending ? (
-                <ActivityIndicator color="#fff" />
+              <ActivityIndicator color="#fff" />
             ) : (
-                <Text style={styles.continueText}>Continue</Text>
+              <Text style={styles.continueText}>Continue</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -265,12 +293,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   categoryIcon: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: '#FEF3C7',
-      justifyContent: 'center',
-      alignItems: 'center',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FEF3C7',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   slotCard: {
     flexDirection: 'row',
@@ -299,13 +327,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   fullText: {
-      color: '#EF4444',
-      fontSize: 12,
-      fontWeight: '700',
-      marginTop: 2,
+    color: '#EF4444',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
   },
   bookedText: {
     color: '#10B981',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  passedText: {
+    color: '#6B7280',
     fontSize: 12,
     fontWeight: '700',
     marginTop: 2,

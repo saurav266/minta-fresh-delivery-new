@@ -40,10 +40,10 @@ const GigDatesScreen = () => {
   const renderDateCard = (date: Date) => {
     // Find if there's an available gig for this date
     const gigForDate = availableGigs?.find((g) => isSameDay(new Date(g.date), date));
-    
+
     // Find user's bookings for this date
     const bookingsForDate = myBookings?.filter((b) => isSameDay(new Date(b.gig.date), date));
-    
+
     const isBooked = bookingsForDate && bookingsForDate.length > 0;
     const isAvailable = !!gigForDate;
     const isLocked = !isAvailable && !isBooked;
@@ -56,14 +56,14 @@ const GigDatesScreen = () => {
 
     if (isBooked) {
       cardBg = '#3B82F6'; // Blue
-      statusTitle = `${bookingsForDate.length} Gig${bookingsForDate.length > 1 ? 's' : ''} booked - ${bookingsForDate.length} hour${bookingsForDate.length > 1 ? 's' : ''}`;
+      statusTitle = `${bookingsForDate.length} Gig${bookingsForDate.length > 1 ? 's' : ''} booked - ${bookingsForDate.length * 2} hour${bookingsForDate.length * 2 > 1 ? 's' : ''}`;
       // Calculate estimated payout
       const totalPayout = bookingsForDate.reduce((acc, b) => {
-          // If hourlyRate is a range like "100 to 200", we just show it or take the min/max
-          // For now let's just show the raw string if it's the same or "Multiple rates"
-          return acc; 
+        // If hourlyRate is a range like "100 to 200", we just show it or take the min/max
+        // For now let's just show the raw string if it's the same or "Multiple rates"
+        return acc;
       }, 0);
-      statusSub = `Estimated Payout - ₹${bookingsForDate[0].slot.hourlyRate}`; 
+      statusSub = `Estimated Payout - ₹${bookingsForDate[0].slot.hourlyRate}`;
       statusColor = COLORS.white;
     } else if (isAvailable) {
       cardBg = '#10B981'; // Green
@@ -95,18 +95,18 @@ const GigDatesScreen = () => {
           <Text style={[styles.statusTitle, { color: isLocked ? COLORS.textSecondary : COLORS.textPrimary }]}>{statusTitle}</Text>
           <View style={styles.subContainer}>
             {isLocked ? (
-                 <MaterialIcons name="lock" size={16} color={COLORS.muted} />
+              <MaterialIcons name="lock" size={16} color={COLORS.muted} />
             ) : (
-                <MaterialIcons name={isBooked ? "star" : "star-outline"} size={16} color={isBooked ? COLORS.white : COLORS.muted} />
+              <MaterialIcons name={isBooked ? "star" : "star-outline"} size={16} color={isBooked ? COLORS.white : COLORS.muted} />
             )}
             <Text style={[styles.statusSub, { color: isLocked ? COLORS.muted : COLORS.textSecondary }]}>{statusSub}</Text>
           </View>
         </View>
 
         {isLocked && (
-            <View style={styles.lockIcon}>
-                 <MaterialIcons name="lock" size={20} color={COLORS.muted} />
-            </View>
+          <View style={styles.lockIcon}>
+            <MaterialIcons name="lock" size={20} color={COLORS.muted} />
+          </View>
         )}
       </TouchableOpacity>
     );
@@ -115,7 +115,7 @@ const GigDatesScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
-      
+
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.monthHeader}>{format(new Date(), 'MMMM').toUpperCase()}</Text>
@@ -152,10 +152,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   monthHeader: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: COLORS.muted,
-      letterSpacing: 2,
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.muted,
+    letterSpacing: 2,
   },
   scrollContent: {
     padding: 16,
@@ -227,8 +227,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   lockIcon: {
-      padding: 12,
-      justifyContent: 'center',
+    padding: 12,
+    justifyContent: 'center',
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,

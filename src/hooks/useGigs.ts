@@ -32,9 +32,22 @@ export const useGigs = () => {
         },
     });
 
+    const cancelGig = useMutation({
+        mutationFn: async (slotId: string) => {
+            const { data } = await api.post('/delivery/gigs/cancel-booking', { slotId });
+            return data.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['availableGigs'] });
+            queryClient.invalidateQueries({ queryKey: ['myGigs'] });
+        },
+    });
+
+
     return {
         getAvailableGigs,
         getMyGigs,
-        bookGigs
+        bookGigs,
+        cancelGig
     };
 };
