@@ -28,6 +28,7 @@ type Section = {
         label: string;
         value?: string;
         onPress?: () => void;
+        params?: any;
         switch?: {
             value: boolean;
             onValueChange: (value: boolean) => void;
@@ -103,8 +104,11 @@ const Account = ({ navigation }: AppNavigation) => {
         {
             title: 'Support',
             items: [
-                { icon: 'gavel', label: 'Terms & Conditions', onPress: () => navigation.navigate('TermsAndConditions') },
-                { icon: 'privacy-tip', label: 'Privacy Policy', onPress: () => navigation.navigate('PrivacyPolicy') },
+                // { icon: 'gavel', label: 'Terms & Conditions', onPress: () => navigation.navigate('TermsAndConditions') },
+                // { icon: 'privacy-tip', label: 'Privacy Policy', onPress: () => navigation.navigate('PrivacyPolicy') },
+                { icon: 'gavel', label: 'Terms & Conditions', onPress: () => navigation.navigate('Docs', { type: 'TERMS_AND_CONDITIONS' }) },
+                { icon: 'privacy-tip', label: 'Privacy Policy', onPress: () => navigation.navigate('Docs', { type: 'PRIVACY_POLICY' }) },
+
             ],
 
         },

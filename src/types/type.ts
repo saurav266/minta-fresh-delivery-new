@@ -38,6 +38,8 @@ export type RootStackParamList = {
   ChatWithSupport: undefined;
   ReportIssue: undefined;
   AiAssistant: undefined;
+
+  Docs: { type: string };
   
   Wallet: undefined;
   Earnings: undefined;

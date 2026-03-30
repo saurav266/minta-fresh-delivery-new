@@ -20,6 +20,7 @@ import BottomTab from './Bottom';
 import NotificationsScreen from '../screens/tabs/Notification';
 import { EarningsScreen, PocketBalanceScreen, WalletScreen, JoiningFeesScreen, CustomerTipsScreen } from '../screens/wallet';
 import BankDetails from '../screens/bank/BankDetails';
+import Docs from '../screens/legal/Docs';
 
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -62,6 +63,7 @@ export default function StackNavigation() {
         {/* Legal Screen  */}
         <Stack.Screen name='TermsAndConditions' component={TermsAndConditions} />
         <Stack.Screen name='PrivacyPolicy' component={PrivacyPolicy} />
+        <Stack.Screen name="Docs" component={Docs} />
 
         <Stack.Screen name='OrderDetails' component={OrderDetails} />
         
