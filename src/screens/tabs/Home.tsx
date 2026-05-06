@@ -37,7 +37,7 @@ import { useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
 import { format } from 'date-fns';
 import { parseToDecimal } from '../../utils/utils';
 import { OrderStatus, BroadcastStatus } from '../../types/order.types';
-import { AcceptOrderButton, RejectOrderButton } from '../../components/order/order.action';
+import { OrderCard } from '../../components/order/OrderCard';
 
 const { width } = Dimensions.get('window');
 
@@ -185,76 +185,11 @@ const App = () => {
   }, []);
 
   const renderBroadcastItem = useCallback(({ item }: { item: any }) => (
-    <View key={item.id} style={styles.broadcastCard}>
-      <TouchableOpacity
-        onPress={() => navigation.navigate('OrderDetails', { orderId: item.orderId })}
-        activeOpacity={0.9}
-      >
-        <View style={styles.broadcastHeader}>
-          <View style={styles.orderBadge}>
-            <MaterialCommunityIcons name="shopping" size={14} color={COLORS.primary} />
-            <Text style={styles.broadcastOrderNo}>#{item.order.orderNumber}</Text>
-          </View>
-          <View style={[styles.broadcastStatusPill, { backgroundColor: getBroadcastStatusColor(item.status) + '15' }]}>
-            <View style={[styles.statusDot, { backgroundColor: getBroadcastStatusColor(item.status) }]} />
-            <Text style={[styles.broadcastStatusText, { color: getBroadcastStatusColor(item.status) }]}>
-              {item.status === BroadcastStatus.PENDING ? 'NEW ORDER' : item.status}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.broadcastContent}>
-          <View style={styles.locRow}>
-            <View style={styles.iconCircle}>
-              <MaterialCommunityIcons name="storefront-outline" size={16} color={COLORS.muted} />
-            </View>
-            <View style={styles.locTextContainer}>
-              <Text style={styles.locLabel}>Pickup from Vendor</Text>
-              <Text style={styles.broadcastLoc} numberOfLines={1}>
-                {item.order.orderVendorAssignments?.vendor?.shopName || 'Vendor Location'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.connectorLine} />
-
-          <View style={styles.locRow}>
-            <View style={[styles.iconCircle, { backgroundColor: COLORS.secondary }]}>
-              <MaterialCommunityIcons name="map-marker-radius" size={16} color={COLORS.primary} />
-            </View>
-            <View style={styles.locTextContainer}>
-              <Text style={styles.locLabel}>Drop to Customer</Text>
-              <Text style={styles.broadcastLoc} numberOfLines={1}>
-                {item.order.address.mainAddress}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.broadcastFooter}>
-          <View>
-            <Text style={styles.earningsLabel}>Potential Earnings</Text>
-            <Text style={styles.broadcastPrice}>₹{parseToDecimal(item.order.subtotal)}</Text>
-          </View>
-          <View style={styles.timeTag}>
-            <MaterialCommunityIcons name="clock-outline" size={12} color={COLORS.muted} />
-            <Text style={styles.broadcastTime}>
-              {format(new Date(item.notifiedAt), 'hh:mm aa')}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
-
-      {item.status === BroadcastStatus.PENDING && (
-        <View style={styles.actionRow}>
-          <View style={{ flex: 1 }}>
-            <RejectOrderButton orderId={item.orderId} />
-          </View>
-          <View style={{ flex: 1, alignItems: 'flex-end' }}>
-            <AcceptOrderButton orderId={item.orderId} />
-          </View>
-        </View>
-      )}
+    <View key={item.id} style={{ width: 320, marginRight: 15 }}>
+      <OrderCard 
+        item={item} 
+        onPress={() => navigation.navigate('OrderDetails', { orderId: item.orderId })} 
+      />
     </View>
   ), [navigation]);
 

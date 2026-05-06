@@ -24,7 +24,7 @@ import {
   DeliveryBroadcastFilter,
 } from '../../types/order.types';
 import { parseToDecimal } from '../../utils/utils';
-import { AcceptOrderButton, RejectOrderButton } from '../../components/order/order.action';
+import { OrderCard } from '../../components/order/OrderCard';
 
 
 const BrodcastedOrder = () => {
@@ -125,138 +125,13 @@ const BrodcastedOrder = () => {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case OrderStatus.OUT_FOR_DELIVERY:
-        return '#3B82F6';
-      case OrderStatus.READY_FOR_PICKUP:
-        return '#F59E0B';
-      case OrderStatus.PREPARING:
-        return '#8B5CF6';
-      case OrderStatus.DELIVERED:
-        return '#10B981';
-      case BroadcastStatus.PENDING:
-        return COLORS.primary;
-      case BroadcastStatus.ACCEPTED:
-        return '#10B981';
-      case BroadcastStatus.REJECTED:
-        return '#EF4444';
-      case BroadcastStatus.MISSED:
-        return '#6B7280';
-      default:
-        return COLORS.muted;
-    }
-  };
-
   const renderItem = (item: DeliveryBroadcastItem) => {
-    const order = item.order;
-
-    // Determine what status to show
-    let statusLabel = '';
-    let statusColor = '';
-
-    if (item.status === BroadcastStatus.PENDING) {
-      statusLabel = 'NEW';
-      statusColor = COLORS.primary;
-    } else if (item.status === BroadcastStatus.ACCEPTED) {
-      statusLabel = order.status.replace(/_/g, ' ');
-      statusColor = getStatusColor(order.status);
-    } else {
-      statusLabel = item.status;
-      statusColor = getStatusColor(item.status);
-    }
-
-    const vendor = order.orderVendorAssignments?.vendor;
-
     return (
-      <TouchableOpacity
-        key={item.id}
-        style={styles.card}
-        activeOpacity={0.9}
-        onPress={() =>
-          navigation.navigate('OrderDetails', { orderId: order.id })
-        }
-      >
-        <View style={styles.cardHeader}>
-          <View style={styles.idBadge}>
-            <Text style={styles.idText}>{order.orderNumber}</Text>
-            <View style={styles.dot} />
-            <Text style={styles.timeText}>
-              {format(new Date(item.notifiedAt), 'hh:mm aa')}
-            </Text>
-          </View>
-          <View
-            style={[styles.statusPill, { backgroundColor: statusColor + '15' }]}
-          >
-            <View
-              style={[styles.statusDot, { backgroundColor: statusColor }]}
-            />
-            <Text style={[styles.statusLabel, { color: statusColor }]}>
-              {statusLabel}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.journey}>
-          <View style={styles.journeyLineWrap}>
-            <View style={styles.pickDot} />
-            <View style={styles.dottedLine} />
-            <View style={styles.dropSquare} />
-          </View>
-
-          <View style={styles.journeyDetails}>
-            <View style={styles.stop}>
-              <Text style={styles.stopType}>PICKUP</Text>
-              <Text style={styles.stopName}>
-                {vendor?.shopName || 'Minta Fresh Vendor'}
-              </Text>
-              <Text style={styles.stopLoc} numberOfLines={1}>
-                {vendor?.mainAddress || 'Address not available'}
-              </Text>
-            </View>
-
-            <View style={styles.stop}>
-              <Text style={styles.stopType}>DROP</Text>
-              <Text style={styles.stopName}>
-                {order.address?.receiverName || 'Customer'}
-              </Text>
-              <Text style={styles.stopLoc} numberOfLines={1}>
-                {order.address?.mainAddress || 'Address not available'}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.statsRow}>
-          <View style={styles.stat}>
-            <MaterialCommunityIcons
-              name="package-variant"
-              size={16}
-              color={COLORS.muted}
-            />
-            <Text style={styles.statText}>
-              {order.items?.length || 0} Items
-            </Text>
-          </View>
-          <View style={[styles.stat, styles.earningStat]}>
-            <Text style={styles.earningLabel}>Order Value</Text>
-            <Text style={styles.earningValue}>
-              ₹{parseToDecimal(order.subtotal)}
-            </Text>
-          </View>
-        </View>
-
-        {item.status === BroadcastStatus.PENDING && (
-          <View style={styles.actionRow}>
-            <View style={{ flex: 1 }}>
-              <RejectOrderButton orderId={item.orderId} />
-            </View>
-            <View style={{ flex: 1, alignItems: 'flex-end' }}>
-              <AcceptOrderButton orderId={item.orderId} />
-            </View>
-          </View>
-        )}
-      </TouchableOpacity>
+      <OrderCard 
+        key={item.id} 
+        item={item} 
+        onPress={() => navigation.navigate('OrderDetails', { orderId: item.orderId })} 
+      />
     );
   };
 

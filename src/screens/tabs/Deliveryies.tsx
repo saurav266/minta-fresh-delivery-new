@@ -16,7 +16,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { COLORS } from '../../themes/theme';
 import { useDeliveryAssignments, useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
 import { OrderStatus, BroadcastStatus } from '../../types/order.types';
-import { AcceptOrderButton, RejectOrderButton } from '../../components/order/order.action';
+import { OrderCard } from '../../components/order/OrderCard';
 import { format, startOfDay, endOfDay, subDays, startOfMonth } from 'date-fns';
 import { parseToDecimal } from '../../utils/utils';
 
@@ -105,93 +105,15 @@ const DeliveryiesScreen = () => {
 
     const filteredItems = getFilteredItems();
 
-    const getStatusColor = (status: OrderStatus) => {
-        switch (status) {
-            case OrderStatus.OUT_FOR_DELIVERY: return '#3B82F6'; // Blue
-            case OrderStatus.READY_FOR_PICKUP: return '#F59E0B'; // Amber
-            case OrderStatus.PREPARING: return '#8B5CF6'; // Purple
-            case OrderStatus.DELIVERED: return '#10B981'; // Green
-            case OrderStatus.CANCELLED: return '#EF4444'; // Red
-            case OrderStatus.REFUNDED: return '#6B7280'; // Gray
-            default: return COLORS.muted;
-        }
-    };
-
     const renderOrderCard = (item: any) => {
-        // Handle both Assignment and Broadcast types
-        const isBroadcast = activeTab === 'New';
-        const order = item.order;
-        const vendor = order.orderVendorAssignments?.vendor;
-        const statusColor = getStatusColor(order.status);
-        const notifiedAt = isBroadcast ? item.notifiedAt : order.createdAt;
-
         return (
-            <View key={item.id} style={styles.card}>
-                <TouchableOpacity activeOpacity={0.9}>
-                    {/* Card Header: Order ID & Status */}
-                    <View style={styles.cardHeader}>
-                        <View style={styles.idBadge}>
-                            <Text style={styles.idText}>#{order.orderNumber}</Text>
-                            <View style={styles.dot} />
-                            <Text style={styles.timeText}>
-                                {format(new Date(notifiedAt), 'hh:mm aa')}
-                            </Text>
-                        </View>
-                        <View style={[styles.statusPill, { backgroundColor: statusColor + '15' }]}>
-                            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-                            <Text style={[styles.statusLabel, { color: statusColor }]}>
-                                {isBroadcast ? 'NEW REQUEST' : order.status.replace(/_/g, ' ')}
-                            </Text>
-                        </View>
-                    </View>
-
-                    {/* Logistics: Journey Visual */}
-                    <View style={styles.journey}>
-                        <View style={styles.journeyLineWrap}>
-                            <View style={styles.pickDot} />
-                            <View style={styles.dottedLine} />
-                            <View style={styles.dropSquare} />
-                        </View>
-                        
-                        <View style={styles.journeyDetails}>
-                            <View style={styles.stop}>
-                                <Text style={styles.stopType}>PICKUP</Text>
-                                <Text style={styles.stopName}>{vendor?.shopName || 'Minta Fresh Vendor'}</Text>
-                                <Text style={styles.stopLoc} numberOfLines={1}>{vendor?.mainAddress || vendor?.address || 'Address not available'}</Text>
-                            </View>
-                            
-                            <View style={styles.stop}>
-                                <Text style={styles.stopType}>DROP</Text>
-                                <Text style={styles.stopName}>{order.address?.receiverName || 'Customer'}</Text>
-                                <Text style={styles.stopLoc} numberOfLines={1}>{order.address?.mainAddress || 'Address not available'}</Text>
-                            </View>
-                        </View>
-                    </View>
-
-                    {/* Stats Row */}
-                    <View style={styles.statsRow}>
-                        <View style={styles.stat}>
-                            <MaterialCommunityIcons name="package-variant" size={16} color={COLORS.muted} />
-                            <Text style={styles.statText}>{order.items?.length || 0} Items</Text>
-                        </View>
-                        <View style={[styles.stat, styles.earningStat]}>
-                            <Text style={styles.earningLabel}>Order Value</Text>
-                            <Text style={styles.earningValue}>₹{parseToDecimal(order.subtotal)}</Text>
-                        </View>
-                    </View>
-                </TouchableOpacity>
-
-                {isBroadcast && (
-                    <View style={styles.actionRow}>
-                        <View style={{ flex: 1 }}>
-                            <RejectOrderButton orderId={item.orderId} />
-                        </View>
-                        <View style={{ flex: 1, alignItems: 'flex-end' }}>
-                            <AcceptOrderButton orderId={item.orderId} />
-                        </View>
-                    </View>
-                )}
-            </View>
+            <OrderCard 
+                key={item.id} 
+                item={item} 
+                onPress={() => {
+                    // Navigate to details if needed
+                }}
+            />
         );
     };
 
