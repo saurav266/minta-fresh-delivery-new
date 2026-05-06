@@ -14,8 +14,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { COLORS } from '../../themes/theme';
-import { useDeliveryAssignments } from '../../api/hooks/useOrder';
-import { OrderStatus } from '../../types/order.types';
+import { useDeliveryAssignments, useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
+import { OrderStatus, BroadcastStatus } from '../../types/order.types';
+import { AcceptOrderButton, RejectOrderButton } from '../../components/order/order.action';
 import { format, startOfDay, endOfDay, subDays, startOfMonth } from 'date-fns';
 import { parseToDecimal } from '../../utils/utils';
 
@@ -27,7 +28,7 @@ const DeliveryiesScreen = () => {
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
 
-    const tabs = ['Ongoing', 'Upcoming', 'Past Orders'];
+    const tabs = ['New', 'Ongoing', 'Upcoming', 'Past Orders'];
 
     const datePresets = [
         { label: 'Today', getValue: () => ({ start: startOfDay(new Date()), end: endOfDay(new Date()) }) },
@@ -39,35 +40,70 @@ const DeliveryiesScreen = () => {
 
     // Fetch assignments with infinite query
     const { 
-        data, 
-        isLoading, 
-        isFetching, 
-        refetch, 
-        hasNextPage, 
-        fetchNextPage, 
-        isFetchingNextPage 
+        data: assignmentsData, 
+        isLoading: isAssignmentsLoading, 
+        isFetching: isAssignmentsFetching, 
+        refetch: refetchAssignments, 
+        hasNextPage: hasNextPageAssignments, 
+        fetchNextPage: fetchNextPageAssignments, 
+        isFetchingNextPage: isFetchingNextPageAssignments 
     } = useDeliveryAssignments({
         startDate: startDate?.toISOString(),
         endDate: endDate?.toISOString(),
     });
 
-    // Flatten pages to get all assignments
-    const allAssignments = data?.pages.flatMap(page => page.data.assignments) || [];
+    // Fetch broadcasts for "New" tab
+    const {
+        data: broadcastsData,
+        isLoading: isBroadcastsLoading,
+        isFetching: isBroadcastsFetching,
+        refetch: refetchBroadcasts,
+        hasNextPage: hasNextPageBroadcasts,
+        fetchNextPage: fetchNextPageBroadcasts,
+        isFetchingNextPage: isFetchingNextPageBroadcasts
+    } = useDeliveryBroadcastedOrders({
+        broadcastStatus: BroadcastStatus.PENDING,
+    });
+
+    const isLoading = activeTab === 'New' ? isBroadcastsLoading : isAssignmentsLoading;
+    const isFetching = activeTab === 'New' ? isBroadcastsFetching : isAssignmentsFetching;
+    const isFetchingNextPage = activeTab === 'New' ? isFetchingNextPageBroadcasts : isFetchingNextPageAssignments;
+    const hasNextPage = activeTab === 'New' ? hasNextPageBroadcasts : hasNextPageAssignments;
+
+    const refetch = () => {
+        if (activeTab === 'New') refetchBroadcasts();
+        else refetchAssignments();
+    };
+
+    const fetchNextPage = () => {
+        if (activeTab === 'New') fetchNextPageBroadcasts();
+        else fetchNextPageAssignments();
+    };
+
+    // Flatten data
+    const allAssignments = assignmentsData?.pages.flatMap(page => page.data.assignments) || [];
+    const allBroadcasts = broadcastsData?.pages.flatMap(page => page.data.broadcasts) || [];
 
     // Filter assignments based on active tab
-    const filteredAssignments = allAssignments.filter(assignment => {
-        const status = assignment.order.status;
-        if (activeTab === 'Ongoing') {
-            return status === OrderStatus.OUT_FOR_DELIVERY;
-        }
-        if (activeTab === 'Upcoming') {
-            return status === OrderStatus.PREPARING || status === OrderStatus.READY_FOR_PICKUP;
-        }
-        if (activeTab === 'Past Orders') {
-            return [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.REFUNDED].includes(status);
-        }
-        return false;
-    });
+    const getFilteredItems = () => {
+        if (activeTab === 'New') return allBroadcasts;
+        
+        return allAssignments.filter(assignment => {
+            const status = assignment.order.status;
+            if (activeTab === 'Ongoing') {
+                return status === OrderStatus.OUT_FOR_DELIVERY;
+            }
+            if (activeTab === 'Upcoming') {
+                return status === OrderStatus.PREPARING || status === OrderStatus.READY_FOR_PICKUP;
+            }
+            if (activeTab === 'Past Orders') {
+                return [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.REFUNDED].includes(status);
+            }
+            return false;
+        });
+    };
+
+    const filteredItems = getFilteredItems();
 
     const getStatusColor = (status: OrderStatus) => {
         switch (status) {
@@ -81,65 +117,81 @@ const DeliveryiesScreen = () => {
         }
     };
 
-    const renderOrderCard = (assignment: any) => {
-        const { order } = assignment;
+    const renderOrderCard = (item: any) => {
+        // Handle both Assignment and Broadcast types
+        const isBroadcast = activeTab === 'New';
+        const order = item.order;
         const vendor = order.orderVendorAssignments?.vendor;
         const statusColor = getStatusColor(order.status);
+        const notifiedAt = isBroadcast ? item.notifiedAt : order.createdAt;
 
         return (
-            <TouchableOpacity key={assignment.id} style={styles.card} activeOpacity={0.9}>
-                {/* Card Header: Order ID & Status */}
-                <View style={styles.cardHeader}>
-                    <View style={styles.idBadge}>
-                        <Text style={styles.idText}>{order.orderNumber}</Text>
-                        <View style={styles.dot} />
-                        <Text style={styles.timeText}>
-                            {format(new Date(order.createdAt), 'hh:mm aa')}
-                        </Text>
+            <View key={item.id} style={styles.card}>
+                <TouchableOpacity activeOpacity={0.9}>
+                    {/* Card Header: Order ID & Status */}
+                    <View style={styles.cardHeader}>
+                        <View style={styles.idBadge}>
+                            <Text style={styles.idText}>#{order.orderNumber}</Text>
+                            <View style={styles.dot} />
+                            <Text style={styles.timeText}>
+                                {format(new Date(notifiedAt), 'hh:mm aa')}
+                            </Text>
+                        </View>
+                        <View style={[styles.statusPill, { backgroundColor: statusColor + '15' }]}>
+                            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                            <Text style={[styles.statusLabel, { color: statusColor }]}>
+                                {isBroadcast ? 'NEW REQUEST' : order.status.replace(/_/g, ' ')}
+                            </Text>
+                        </View>
                     </View>
-                    <View style={[styles.statusPill, { backgroundColor: statusColor + '15' }]}>
-                        <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-                        <Text style={[styles.statusLabel, { color: statusColor }]}>
-                            {order.status.replace(/_/g, ' ')}
-                        </Text>
-                    </View>
-                </View>
 
-                {/* Logistics: Journey Visual */}
-                <View style={styles.journey}>
-                    <View style={styles.journeyLineWrap}>
-                        <View style={styles.pickDot} />
-                        <View style={styles.dottedLine} />
-                        <View style={styles.dropSquare} />
-                    </View>
-                    
-                    <View style={styles.journeyDetails}>
-                        <View style={styles.stop}>
-                            <Text style={styles.stopType}>PICKUP</Text>
-                            <Text style={styles.stopName}>{vendor?.shopName || 'Minta Fresh Vendor'}</Text>
-                            <Text style={styles.stopLoc} numberOfLines={1}>{vendor?.address || 'Address not available'}</Text>
+                    {/* Logistics: Journey Visual */}
+                    <View style={styles.journey}>
+                        <View style={styles.journeyLineWrap}>
+                            <View style={styles.pickDot} />
+                            <View style={styles.dottedLine} />
+                            <View style={styles.dropSquare} />
                         </View>
                         
-                        <View style={styles.stop}>
-                            <Text style={styles.stopType}>DROP</Text>
-                            <Text style={styles.stopName}>{order.address?.receiverName || 'Customer'}</Text>
-                            <Text style={styles.stopLoc} numberOfLines={1}>{order.address?.mainAddress || 'Address not available'}</Text>
+                        <View style={styles.journeyDetails}>
+                            <View style={styles.stop}>
+                                <Text style={styles.stopType}>PICKUP</Text>
+                                <Text style={styles.stopName}>{vendor?.shopName || 'Minta Fresh Vendor'}</Text>
+                                <Text style={styles.stopLoc} numberOfLines={1}>{vendor?.mainAddress || vendor?.address || 'Address not available'}</Text>
+                            </View>
+                            
+                            <View style={styles.stop}>
+                                <Text style={styles.stopType}>DROP</Text>
+                                <Text style={styles.stopName}>{order.address?.receiverName || 'Customer'}</Text>
+                                <Text style={styles.stopLoc} numberOfLines={1}>{order.address?.mainAddress || 'Address not available'}</Text>
+                            </View>
                         </View>
                     </View>
-                </View>
 
-                {/* Stats Row */}
-                <View style={styles.statsRow}>
-                    <View style={styles.stat}>
-                        <MaterialCommunityIcons name="package-variant" size={16} color={COLORS.muted} />
-                        <Text style={styles.statText}>{order.items?.length || 0} Items</Text>
+                    {/* Stats Row */}
+                    <View style={styles.statsRow}>
+                        <View style={styles.stat}>
+                            <MaterialCommunityIcons name="package-variant" size={16} color={COLORS.muted} />
+                            <Text style={styles.statText}>{order.items?.length || 0} Items</Text>
+                        </View>
+                        <View style={[styles.stat, styles.earningStat]}>
+                            <Text style={styles.earningLabel}>Order Value</Text>
+                            <Text style={styles.earningValue}>₹{parseToDecimal(order.subtotal)}</Text>
+                        </View>
                     </View>
-                    <View style={[styles.stat, styles.earningStat]}>
-                        <Text style={styles.earningLabel}>Total Value</Text>
-                        <Text style={styles.earningValue}>₹{parseToDecimal(order.subtotal)}</Text>
+                </TouchableOpacity>
+
+                {isBroadcast && (
+                    <View style={styles.actionRow}>
+                        <View style={{ flex: 1 }}>
+                            <RejectOrderButton orderId={item.orderId} />
+                        </View>
+                        <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                            <AcceptOrderButton orderId={item.orderId} />
+                        </View>
                     </View>
-                </View>
-            </TouchableOpacity>
+                )}
+            </View>
         );
     };
 
@@ -227,14 +279,14 @@ const DeliveryiesScreen = () => {
                     }}
                     scrollEventThrottle={400}
                 >
-                    {filteredAssignments.length === 0 ? (
+                    {filteredItems.length === 0 ? (
                         <View style={styles.emptyWrap}>
                             <MaterialCommunityIcons name="clipboard-text-outline" size={60} color="#E2E8F0" />
                             <Text style={styles.emptyTitle}>No {activeTab} Orders</Text>
                             <Text style={styles.emptySub}>Your {activeTab.toLowerCase()} orders will be listed here.</Text>
                         </View>
                     ) : (
-                        filteredAssignments.map(renderOrderCard)
+                        filteredItems.map(renderOrderCard)
                     )}
                     
                     {isFetchingNextPage && (
@@ -616,6 +668,14 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '700',
         color: COLORS.textPrimary,
+    },
+    actionRow: {
+        flexDirection: 'row',
+        marginTop: 20,
+        paddingTop: 15,
+        borderTopWidth: 1,
+        borderTopColor: '#F1F5F9',
+        alignItems: 'center',
     },
 });
 

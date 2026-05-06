@@ -24,8 +24,8 @@ import {
   DeliveryBroadcastFilter,
 } from '../../types/order.types';
 import { parseToDecimal } from '../../utils/utils';
+import { AcceptOrderButton, RejectOrderButton } from '../../components/order/order.action';
 
-const { width } = Dimensions.get('window');
 
 const BrodcastedOrder = () => {
   const navigation = useNavigation<any>();
@@ -45,7 +45,7 @@ const BrodcastedOrder = () => {
 
     switch (activeTab) {
       case 'New':
-        return { ...baseFilters, broadcastStatus: BroadcastStatus.PENDING };
+        return { broadcastStatus: BroadcastStatus.PENDING };
       case 'Ongoing':
         return {
           ...baseFilters,
@@ -245,6 +245,17 @@ const BrodcastedOrder = () => {
             </Text>
           </View>
         </View>
+
+        {item.status === BroadcastStatus.PENDING && (
+          <View style={styles.actionRow}>
+            <View style={{ flex: 1 }}>
+              <RejectOrderButton orderId={item.orderId} />
+            </View>
+            <View style={{ flex: 1, alignItems: 'flex-end' }}>
+              <AcceptOrderButton orderId={item.orderId} />
+            </View>
+          </View>
+        )}
       </TouchableOpacity>
     );
   };
@@ -571,6 +582,14 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     marginTop: 20,
     textAlign: 'center',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    marginTop: 20,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    alignItems: 'center',
   },
 });
 

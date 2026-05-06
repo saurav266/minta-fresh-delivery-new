@@ -37,6 +37,7 @@ import { useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
 import { format } from 'date-fns';
 import { parseToDecimal } from '../../utils/utils';
 import { OrderStatus, BroadcastStatus } from '../../types/order.types';
+import { AcceptOrderButton, RejectOrderButton } from '../../components/order/order.action';
 
 const { width } = Dimensions.get('window');
 
@@ -184,34 +185,77 @@ const App = () => {
   }, []);
 
   const renderBroadcastItem = useCallback(({ item }: { item: any }) => (
-    <TouchableOpacity
-      key={item.id}
-      style={styles.broadcastCard}
-      onPress={() => navigation.navigate('OrderDetails', { orderId: item.orderId })}
-    >
-      <View style={styles.broadcastHeader}>
-        <Text style={styles.broadcastOrderNo}>#{item.order.orderNumber}</Text>
-        <View style={[styles.broadcastStatusPill, { backgroundColor: getBroadcastStatusColor(item.status) + '15' }]}>
-          <Text style={[styles.broadcastStatusText, { color: getBroadcastStatusColor(item.status) }]}>
-            {item.status === BroadcastStatus.PENDING ? 'NEW ORDER' : item.status}
-          </Text>
+    <View key={item.id} style={styles.broadcastCard}>
+      <TouchableOpacity
+        onPress={() => navigation.navigate('OrderDetails', { orderId: item.orderId })}
+        activeOpacity={0.9}
+      >
+        <View style={styles.broadcastHeader}>
+          <View style={styles.orderBadge}>
+            <MaterialCommunityIcons name="shopping" size={14} color={COLORS.primary} />
+            <Text style={styles.broadcastOrderNo}>#{item.order.orderNumber}</Text>
+          </View>
+          <View style={[styles.broadcastStatusPill, { backgroundColor: getBroadcastStatusColor(item.status) + '15' }]}>
+            <View style={[styles.statusDot, { backgroundColor: getBroadcastStatusColor(item.status) }]} />
+            <Text style={[styles.broadcastStatusText, { color: getBroadcastStatusColor(item.status) }]}>
+              {item.status === BroadcastStatus.PENDING ? 'NEW ORDER' : item.status}
+            </Text>
+          </View>
         </View>
-      </View>
 
-      <View style={styles.broadcastInfo}>
-        <MaterialCommunityIcons name="map-marker" size={16} color={COLORS.primary} />
-        <Text style={styles.broadcastLoc} numberOfLines={1}>
-          {item.order.address.mainAddress}
-        </Text>
-      </View>
+        <View style={styles.broadcastContent}>
+          <View style={styles.locRow}>
+            <View style={styles.iconCircle}>
+              <MaterialCommunityIcons name="storefront-outline" size={16} color={COLORS.muted} />
+            </View>
+            <View style={styles.locTextContainer}>
+              <Text style={styles.locLabel}>Pickup from Vendor</Text>
+              <Text style={styles.broadcastLoc} numberOfLines={1}>
+                {item.order.orderVendorAssignments?.vendor?.shopName || 'Vendor Location'}
+              </Text>
+            </View>
+          </View>
 
-      <View style={styles.broadcastFooter}>
-        <Text style={styles.broadcastPrice}>₹{parseToDecimal(item.order.subtotal)}</Text>
-        <Text style={styles.broadcastTime}>
-          {format(new Date(item.notifiedAt), 'hh:mm aa')}
-        </Text>
-      </View>
-    </TouchableOpacity>
+          <View style={styles.connectorLine} />
+
+          <View style={styles.locRow}>
+            <View style={[styles.iconCircle, { backgroundColor: COLORS.secondary }]}>
+              <MaterialCommunityIcons name="map-marker-radius" size={16} color={COLORS.primary} />
+            </View>
+            <View style={styles.locTextContainer}>
+              <Text style={styles.locLabel}>Drop to Customer</Text>
+              <Text style={styles.broadcastLoc} numberOfLines={1}>
+                {item.order.address.mainAddress}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.broadcastFooter}>
+          <View>
+            <Text style={styles.earningsLabel}>Potential Earnings</Text>
+            <Text style={styles.broadcastPrice}>₹{parseToDecimal(item.order.subtotal)}</Text>
+          </View>
+          <View style={styles.timeTag}>
+            <MaterialCommunityIcons name="clock-outline" size={12} color={COLORS.muted} />
+            <Text style={styles.broadcastTime}>
+              {format(new Date(item.notifiedAt), 'hh:mm aa')}
+            </Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+
+      {item.status === BroadcastStatus.PENDING && (
+        <View style={styles.actionRow}>
+          <View style={{ flex: 1 }}>
+            <RejectOrderButton orderId={item.orderId} />
+          </View>
+          <View style={{ flex: 1, alignItems: 'flex-end' }}>
+            <AcceptOrderButton orderId={item.orderId} />
+          </View>
+        </View>
+      )}
+    </View>
   ), [navigation]);
 
   return (
@@ -821,70 +865,138 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   broadcastCard: {
-    width: 260,
+    width: 300,
     backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 16,
-    marginRight: 15,
+    borderRadius: 24,
+    padding: 20,
+    marginRight: 18,
+    marginVertical: 10,
+    // Premium Shadow
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 15,
+    elevation: 8,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
+    borderColor: 'rgba(0,0,0,0.02)',
   },
   broadcastHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 16,
   },
-  broadcastOrderNo: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: COLORS.textPrimary,
-    flexShrink: 1,
-  },
-  broadcastStatusPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    marginLeft: 8,
-  },
-  broadcastStatusText: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-  },
-  broadcastInfo: {
+  orderBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    backgroundColor: COLORS.secondary,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  broadcastOrderNo: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.primary,
+    marginLeft: 6,
+  },
+  broadcastStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 6,
+  },
+  broadcastStatusText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+  broadcastContent: {
+    marginBottom: 18,
+  },
+  locRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  iconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  locTextContainer: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  locLabel: {
+    fontSize: 10,
+    color: COLORS.muted,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 2,
   },
   broadcastLoc: {
-    fontSize: 12,
-    color: COLORS.muted,
-    marginLeft: 4,
-    flex: 1,
+    fontSize: 13,
+    color: COLORS.textPrimary,
+    fontWeight: '600',
+  },
+  connectorLine: {
+    width: 2,
+    height: 15,
+    backgroundColor: '#F1F5F9',
+    marginLeft: 15,
+    marginVertical: 4,
   },
   broadcastFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    paddingTop: 10,
+    borderTopColor: '#F8FAFC',
+    paddingTop: 15,
+  },
+  earningsLabel: {
+    fontSize: 10,
+    color: COLORS.muted,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   broadcastPrice: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.primary,
+    fontSize: 22,
+    fontWeight: '900',
+    color: COLORS.textPrimary,
+  },
+  timeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   broadcastTime: {
     fontSize: 11,
     color: COLORS.muted,
-    fontWeight: '600',
+    fontWeight: '700',
+    marginLeft: 4,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    marginTop: 20,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    alignItems: 'center',
   },
 });
 
