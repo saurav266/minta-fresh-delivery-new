@@ -22,6 +22,7 @@ export type RootStackParamList = {
 
   // Order
   OrderDetails: undefined;
+  BrodcastedOrder: undefined;
 
   // Gigs
   GigSlots: { gigId: string; date: string };

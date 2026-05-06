@@ -7,6 +7,7 @@ import Otp from '../screens/auth/Otp';
 import PrivacyPolicy from '../screens/legal/PrivacyPolicy';
 import TermsAndConditions from '../screens/legal/TermsAndCondition';
 import OrderDetails from '../screens/orders/OrderDetails';
+import BrodcastedOrder from '../screens/orders/BrodcastedOrder';
 import Splash from '../screens/others/Splash';
 import ProfileStatus from '../screens/profile/ProfileStatus';
 import CityeSelection from '../screens/verification/CityeSelection';
@@ -66,6 +67,7 @@ export default function StackNavigation() {
         <Stack.Screen name="Docs" component={Docs} />
 
         <Stack.Screen name='OrderDetails' component={OrderDetails} />
+        <Stack.Screen name='BrodcastedOrder' component={BrodcastedOrder} />
         
         {/* Wallet Screens */}
         <Stack.Screen name="Wallet" component={WalletScreen} />

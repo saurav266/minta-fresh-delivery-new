@@ -9,7 +9,6 @@ import React, {
 } from 'react';
 import {
   Dimensions,
-  FlatList,
   Image,
   StyleSheet,
   Text,
@@ -18,9 +17,12 @@ import {
   StatusBar,
   Animated,
   Easing,
+  ScrollView,
 } from 'react-native';
-import 'react-native-gesture-handler';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { 
+  GestureHandlerRootView, 
+  FlatList as GestureHandlerFlatList 
+} from 'react-native-gesture-handler';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -31,6 +33,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
 import { COLORS } from '../../themes/theme';
 import OnlineToggle from '../../components/online/OnlineToggle';
+import { useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
+import { format } from 'date-fns';
+import { parseToDecimal } from '../../utils/utils';
+import { OrderStatus, BroadcastStatus } from '../../types/order.types';
 
 const { width } = Dimensions.get('window');
 
@@ -72,10 +78,10 @@ const App = () => {
   // --- REFS ---
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ['20%', '70%'], []);
-  const topListRef = useRef<FlatList>(null);
+  const topListRef = useRef<GestureHandlerFlatList>(null);
 
   // --- STATE ---
-  const [topIndex, setTopIndex] = useState(0);
+  const [_, setTopIndex] = useState(0);
 
   const { deliveryId } = useAuth();
   const { data: deliveryPartner } = useDeliveryPartner(deliveryId ?? '');
@@ -129,196 +135,270 @@ const App = () => {
     return () => clearInterval(interval);
   }, [dynamicTopSlides.length]);
 
-    const completedCount = 0; // Mock current count
-    const totalTarget = 20;
+  const completedCount = 0; // Mock current count
+  const totalTarget = 20;
 
-    // --- RENDERERS ---
-    
-    const renderTopItem = useCallback(({ item }: { item: any }) => {
-        const handlePress = () => {
-          if (item.type === 'warning' && item.originalAction) {
-            if (item.originalAction.type === 'navigate') {
-              navigation.navigate(item.originalAction.screen, item.originalAction.params);
-            }
-          }
-        };
-    
-        return (
-          <TouchableOpacity
-            style={[styles.actionCardRow, { backgroundColor: item.bgColor }]}
-            onPress={handlePress}
-            activeOpacity={0.8}
-          >
-            <View style={styles.actionIconCircle}>
-              <MaterialCommunityIcons name={item.icon || 'alert'} size={24} color="#000" />
-            </View>
-            <View style={{ flex: 1, marginLeft: 15 }}>
-              <Text style={styles.actionCardTitle}>{item.title}</Text>
-              <Text style={styles.actionCardSub}>{item.sub}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color="#000" />
-          </TouchableOpacity>
-        );
-      }, []);
-    
-      return (
-        <GestureHandlerRootView style={{ flex: 1 }}>
-          <View style={styles.container}>
-    
-            {/* MAP COMPONENT */}
-            <MapView
-              provider={PROVIDER_GOOGLE}
-              style={styles.map}
-              initialRegion={MAP_REGION}
-              customMapStyle={mapStyle}
-            >
-              <Marker coordinate={MAP_REGION}>
-                <View style={styles.mapMarker}>
-                  <View style={styles.mapMarkerInner}>
-                    <MaterialCommunityIcons name="moped" size={14} color="#fff" />
-                  </View>
-                </View>
-              </Marker>
-            </MapView>
+  // Fetch Broadcasted Orders
+  const { data: broadcastData } = useDeliveryBroadcastedOrders({
+    limit: 10,
+  });
+  const broadcastedOrders = broadcastData?.pages[0]?.data.broadcasts || [];
 
-            {/* LARGE RADAR OVERLAY */}
-            {deliveryPartner?.data.isOnline && (
-              <View style={styles.radarOverlay} pointerEvents="none">
-                {[0, 1, 2].map((i) => (
-                  <Animated.View
-                    key={i}
-                    style={[
-                      styles.bigRadarCircle,
-                      {
-                        transform: [{
-                          scale: searchAnim.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [0.2, 2.5 + i * 0.5],
-                          })
-                        }],
-                        opacity: searchAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [0.4, 0],
-                        }),
-                      }
-                    ]}
-                  />
-                ))}
-                <Animated.View style={[styles.searchingLabel, { opacity: searchAnim.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.4, 1, 0.4] }) }]}>
-                  <Text style={styles.searchingText}>Searching for Orders...</Text>
-                </Animated.View>
+  const getBroadcastStatusColor = (status: BroadcastStatus) => {
+    switch (status) {
+      case BroadcastStatus.PENDING: return COLORS.primary;
+      case BroadcastStatus.ACCEPTED: return '#10B981';
+      case BroadcastStatus.REJECTED: return '#EF4444';
+      case BroadcastStatus.MISSED: return '#6B7280';
+      default: return COLORS.muted;
+    }
+  };
+
+  // --- RENDERERS ---
+
+  const renderTopItem = useCallback(({ item }: { item: any }) => {
+    const handlePress = () => {
+      if (item.type === 'warning' && item.originalAction) {
+        if (item.originalAction.type === 'navigate') {
+          navigation.navigate(item.originalAction.screen, item.originalAction.params);
+        }
+      }
+    };
+
+    return (
+      <TouchableOpacity
+        style={[styles.actionCardRow, { backgroundColor: item.bgColor }]}
+        onPress={handlePress}
+        activeOpacity={0.8}
+      >
+        <View style={styles.actionIconCircle}>
+          <MaterialCommunityIcons name={item.icon || 'alert'} size={24} color="#000" />
+        </View>
+        <View style={{ flex: 1, marginLeft: 15 }}>
+          <Text style={styles.actionCardTitle}>{item.title}</Text>
+          <Text style={styles.actionCardSub}>{item.sub}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#000" />
+      </TouchableOpacity>
+    );
+  }, []);
+
+  const renderBroadcastItem = useCallback(({ item }: { item: any }) => (
+    <TouchableOpacity
+      key={item.id}
+      style={styles.broadcastCard}
+      onPress={() => navigation.navigate('OrderDetails', { orderId: item.orderId })}
+    >
+      <View style={styles.broadcastHeader}>
+        <Text style={styles.broadcastOrderNo}>#{item.order.orderNumber}</Text>
+        <View style={[styles.broadcastStatusPill, { backgroundColor: getBroadcastStatusColor(item.status) + '15' }]}>
+          <Text style={[styles.broadcastStatusText, { color: getBroadcastStatusColor(item.status) }]}>
+            {item.status === BroadcastStatus.PENDING ? 'NEW ORDER' : item.status}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.broadcastInfo}>
+        <MaterialCommunityIcons name="map-marker" size={16} color={COLORS.primary} />
+        <Text style={styles.broadcastLoc} numberOfLines={1}>
+          {item.order.address.mainAddress}
+        </Text>
+      </View>
+
+      <View style={styles.broadcastFooter}>
+        <Text style={styles.broadcastPrice}>₹{parseToDecimal(item.order.subtotal)}</Text>
+        <Text style={styles.broadcastTime}>
+          {format(new Date(item.notifiedAt), 'hh:mm aa')}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  ), [navigation]);
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+
+        {/* MAP COMPONENT */}
+        <MapView
+          provider={PROVIDER_GOOGLE}
+          style={styles.map}
+          initialRegion={MAP_REGION}
+          customMapStyle={mapStyle}
+        >
+          <Marker coordinate={MAP_REGION}>
+            <View style={styles.mapMarker}>
+              <View style={styles.mapMarkerInner}>
+                <MaterialCommunityIcons name="moped" size={14} color="#fff" />
               </View>
-            )}
-    
-            {/* TOP COMMAND PANEL */}
-            <View style={[styles.controlPanel, { top: insets.top + 10 }]}>
-              <View style={styles.profileRow}>
-                <View style={styles.profileInfo}>
-                  <Image
-                    source={{ uri: deliveryPartner?.data.image?.url }}
-                    style={styles.profileAvatar}
-                  />
-                  <View style={{ marginLeft: 12 }}>
-                    <Text style={styles.greeting}>Good Morning,</Text>
-                    <Text style={styles.profileName}>{deliveryPartner?.data.name || 'Partner'}</Text>
-                  </View>
-                </View>
-                <OnlineToggle
-                  isOnline={!!deliveryPartner?.data.isOnline}
-                  deliveryPartnerId={deliveryId!}
+            </View>
+          </Marker>
+        </MapView>
+
+        {/* LARGE RADAR OVERLAY */}
+        {deliveryPartner?.data.isOnline && (
+          <View style={styles.radarOverlay} pointerEvents="none">
+            {[0, 1, 2].map((i) => (
+              <Animated.View
+                key={i}
+                style={[
+                  styles.bigRadarCircle,
+                  {
+                    transform: [{
+                      scale: searchAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.2, 2.5 + i * 0.5],
+                      })
+                    }],
+                    opacity: searchAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.4, 0],
+                    }),
+                  }
+                ]}
+              />
+            ))}
+          </View>
+        )}
+
+        {/* TOP COMMAND PANEL */}
+        <View style={[styles.controlPanel, { top: insets.top + 10 }]}>
+          <View style={styles.profileRow}>
+            <View style={styles.profileInfo}>
+              <Image
+                source={{ uri: deliveryPartner?.data.image?.url }}
+                style={styles.profileAvatar}
+              />
+              <View style={{ marginLeft: 12 }}>
+                <Text style={styles.greeting}>Good Morning,</Text>
+                <Text style={styles.profileName}>{deliveryPartner?.data.name || 'Partner'}</Text>
+              </View>
+            </View>
+            <OnlineToggle
+              isOnline={!!deliveryPartner?.data.isOnline}
+              deliveryPartnerId={deliveryId!}
+            />
+          </View>
+        </View>
+
+        {/* WARNING SYSTEM (Subtle floating) */}
+        {!deliveryPartner?.data.isOnline && (
+          <View style={[styles.warningSection, { top: insets.top + 95 }]}>
+            <WarningBannerSlider />
+          </View>
+        )}
+
+        {/* BOTTOM DASHBOARD */}
+        <BottomSheet
+          ref={bottomSheetRef}
+          index={1}
+          snapPoints={snapPoints}
+          handleIndicatorStyle={styles.bottomSheetIndicator}
+          backgroundStyle={styles.bottomSheetContainer}
+          containerStyle={{ zIndex: 999 }}
+        >
+          <BottomSheetScrollView
+            contentContainerStyle={styles.dashboardScroll}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Performance Snapshot */}
+            <View style={styles.snapshotGrid}>
+              <View style={[styles.snapshotCard, { backgroundColor: COLORS.secondary }]}>
+                <MaterialCommunityIcons name="currency-inr" size={24} color={COLORS.primary} />
+                <Text style={styles.snapshotValue}>₹0.00</Text>
+                <Text style={styles.snapshotLabel}>Today's Pay</Text>
+              </View>
+              <View style={[styles.snapshotCard, { backgroundColor: '#E0F2F1' }]}>
+                <MaterialCommunityIcons name="check-decagram-outline" size={24} color="#00897B" />
+                <Text style={styles.snapshotValue}>{completedCount}</Text>
+                <Text style={styles.snapshotLabel}>Completed</Text>
+              </View>
+            </View>
+
+            {/* Dynamic Tasks / Warnings Slider */}
+            {dynamicTopSlides.length > 0 && (
+              <View style={styles.section}>
+                <Text style={styles.sectionHeader}>Important Tasks</Text>
+                <GestureHandlerFlatList
+                  ref={topListRef}
+                  data={dynamicTopSlides}
+                  renderItem={renderTopItem}
+                  keyExtractor={item => item.id}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  snapToInterval={width - 40}
+                  decelerationRate="fast"
+                  contentContainerStyle={{ paddingLeft: 20 }}
                 />
               </View>
-            </View>
-    
-            {/* WARNING SYSTEM (Subtle floating) */}
-            {!deliveryPartner?.data.isOnline && (
-              <View style={[styles.warningSection, { top: insets.top + 95 }]}>
-                <WarningBannerSlider />
-              </View>
             )}
-    
-            {/* BOTTOM DASHBOARD */}
-            <BottomSheet
-              ref={bottomSheetRef}
-              index={1}
-              snapPoints={snapPoints}
-              handleIndicatorStyle={styles.bottomSheetIndicator}
-              backgroundStyle={styles.bottomSheetContainer}
-            >
-              <BottomSheetScrollView
-                contentContainerStyle={styles.dashboardScroll}
-                showsVerticalScrollIndicator={false}
+
+            {/* Main Navigation Widgets */}
+            <View style={styles.widgetGrid}>
+              <TouchableOpacity
+                style={styles.widget}
+                onPress={() => navigation.navigate('Gigs')}
               >
-                {/* Performance Snapshot */}
-                <View style={styles.snapshotGrid}>
-                  <View style={[styles.snapshotCard, { backgroundColor: COLORS.secondary }]}>
-                    <MaterialCommunityIcons name="currency-inr" size={24} color={COLORS.primary} />
-                    <Text style={styles.snapshotValue}>₹0.00</Text>
-                    <Text style={styles.snapshotLabel}>Today's Pay</Text>
-                  </View>
-                  <View style={[styles.snapshotCard, { backgroundColor: '#E0F2F1' }]}>
-                    <MaterialCommunityIcons name="check-decagram-outline" size={24} color="#00897B" />
-                    <Text style={styles.snapshotValue}>{completedCount}</Text>
-                    <Text style={styles.snapshotLabel}>Completed</Text>
-                  </View>
+                <View style={styles.widgetHeader}>
+                  <Text style={styles.widgetTitle}>Book Gigs</Text>
+                  <Ionicons name="calendar" size={20} color={COLORS.primary} />
                 </View>
+                <Text style={styles.widgetSub}>Plan your next delivery slots</Text>
+              </TouchableOpacity>
 
-                {/* Dynamic Tasks / Warnings Slider */}
-                {dynamicTopSlides.length > 0 && (
-                  <View style={styles.section}>
-                    <Text style={styles.sectionHeader}>Important Tasks</Text>
-                    <FlatList
-                      ref={topListRef}
-                      data={dynamicTopSlides}
-                      renderItem={renderTopItem}
-                      keyExtractor={item => item.id}
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      snapToInterval={width - 40}
-                      decelerationRate="fast"
-                      contentContainerStyle={{ paddingLeft: 20 }}
-                    />
-                  </View>
-                )}
-
-                {/* Main Navigation Widgets */}
-                <View style={styles.widgetGrid}>
-                  <TouchableOpacity
-                    style={styles.widget}
-                    onPress={() => navigation.navigate('Gigs')}
-                  >
-                    <View style={styles.widgetHeader}>
-                      <Text style={styles.widgetTitle}>Book Gigs</Text>
-                      <Ionicons name="calendar" size={20} color={COLORS.primary} />
-                    </View>
-                    <Text style={styles.widgetSub}>Plan your next delivery slots</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.widget}
-                    onPress={() => navigation.navigate('Gigs')} // Link as per original logic
-                  >
-                    <View style={styles.widgetHeader}>
-                      <Text style={styles.widgetTitle}>Gig Details</Text>
-                      <Ionicons name="information-circle" size={20} color={COLORS.primary} />
-                    </View>
-                    <Text style={styles.widgetSub}>Check your active schedules</Text>
-                  </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.widget}
+                onPress={() => navigation.navigate('Gigs')} // Link as per original logic
+              >
+                <View style={styles.widgetHeader}>
+                  <Text style={styles.widgetTitle}>Gig Details</Text>
+                  <Ionicons name="information-circle" size={20} color={COLORS.primary} />
                 </View>
+                <Text style={styles.widgetSub}>Check your active schedules</Text>
+              </TouchableOpacity>
+            </View>
 
-                {/* Daily Rewards Section */}
-                <View style={styles.section}>
-                  <View style={styles.rewardHeaderRow}>
-                    <Text style={styles.sectionHeader}>Daily Rewards</Text>
-                    <View style={styles.targetBadge}>
-                      <Text style={styles.targetBadgeText}>Today: {completedCount}/{totalTarget}</Text>
-                    </View>
-                  </View>
-                  
+            {/* Broadcasted Orders Section */}
+            <View style={styles.section}>
+              <View style={styles.rewardHeaderRow}>
+                <Text style={styles.sectionHeader}>New Broadcasted Orders</Text>
+                <TouchableOpacity
+                  style={styles.seeAllBtn}
+                  onPress={() => navigation.navigate('BrodcastedOrder')}
+                >
+                  <Text style={styles.seeAllText}>See All</Text>
+                </TouchableOpacity>
+              </View>
+
+              {broadcastedOrders.length === 0 ? (
+                <View style={styles.emptyBroadcast}>
+                  <MaterialCommunityIcons name="clipboard-search-outline" size={40} color={COLORS.muted} />
+                  <Text style={styles.emptyBroadcastText}>No new orders broadcasted yet</Text>
+                </View>
+              ) : (
+                <GestureHandlerFlatList
+                  data={broadcastedOrders}
+                  renderItem={renderBroadcastItem}
+                  keyExtractor={item => item.id}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ paddingLeft: 20 }}
+                />
+              )}
+            </View>
+
+            {/* Daily Rewards Section */}
+            <View style={styles.section}>
+              <View style={styles.rewardHeaderRow}>
+                <Text style={styles.sectionHeader}>Daily Rewards</Text>
+                <View style={styles.targetBadge}>
+                  <Text style={styles.targetBadgeText}>Today: {completedCount}/{totalTarget}</Text>
+                </View>
+              </View>
+
               <View style={styles.rewardList}>
                 {DAILY_REWARDS.map(reward => {
                   const progress = Math.min(completedCount / reward.target, 1);
-                  
+
                   return (
                     <View
                       key={reward.id}
@@ -337,7 +417,7 @@ const App = () => {
                           <Text style={styles.priceValue}>{reward.reward}</Text>
                         </View>
                       </View>
-                      
+
                       <View style={styles.progressSection}>
                         <View style={styles.progressHeader}>
                           <Text style={styles.progressLabel}>Progress</Text>
@@ -351,7 +431,7 @@ const App = () => {
                   );
                 })}
               </View>
-                </View>
+            </View>
 
             <View style={{ height: 120 }} />
           </BottomSheetScrollView>
@@ -712,6 +792,99 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 4,
+  },
+  seeAllBtn: {
+    backgroundColor: COLORS.secondary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  seeAllText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+  },
+  emptyBroadcast: {
+    backgroundColor: '#F8FAFC',
+    marginHorizontal: 20,
+    padding: 20,
+    borderRadius: 20,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderStyle: 'dashed',
+  },
+  emptyBroadcastText: {
+    fontSize: 14,
+    color: COLORS.muted,
+    marginTop: 8,
+    fontWeight: '600',
+  },
+  broadcastCard: {
+    width: 260,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 16,
+    marginRight: 15,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+  },
+  broadcastHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  broadcastOrderNo: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+    flexShrink: 1,
+  },
+  broadcastStatusPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginLeft: 8,
+  },
+  broadcastStatusText: {
+    fontSize: 9,
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+  },
+  broadcastInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  broadcastLoc: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginLeft: 4,
+    flex: 1,
+  },
+  broadcastFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 10,
+  },
+  broadcastPrice: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+  },
+  broadcastTime: {
+    fontSize: 11,
+    color: COLORS.muted,
+    fontWeight: '600',
   },
 });
 

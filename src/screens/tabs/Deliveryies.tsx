@@ -7,83 +7,141 @@ import {
     StyleSheet,
     StatusBar,
     Dimensions,
+    RefreshControl,
+    ActivityIndicator,
+    Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { COLORS } from '../../themes/theme';
+import { useDeliveryAssignments } from '../../api/hooks/useOrder';
+import { OrderStatus } from '../../types/order.types';
+import { format, startOfDay, endOfDay, subDays, startOfMonth } from 'date-fns';
+import { parseToDecimal } from '../../utils/utils';
 
 const { width } = Dimensions.get('window');
 
-interface Order {
-    id: string;
-    date: string;
-    status: string;
-    statusColor: string;
-    vendor: string;
-    vendorAddress: string;
-    customer: string;
-    customerAddress: string;
-    earning?: string;
-    distance: string;
-    time?: string;
-    actions: string[];
-}
+const DeliveryiesScreen = () => {
+    const [activeTab, setActiveTab] = useState('Ongoing');
+    const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+    const [startDate, setStartDate] = useState<Date | null>(null);
+    const [endDate, setEndDate] = useState<Date | null>(null);
 
-const MyOrdersScreen = () => {
-    const [activeTab, setActiveTab] = useState('All');
-    const tabs = ['All', 'Pending', 'Active', 'Delivered', 'Cancelled'];
+    const tabs = ['Ongoing', 'Upcoming', 'Past Orders'];
 
-    // Mock orders with realistic logistics data
-    const orders: Order[] = [
-        {
-            id: 'ORD-82931',
-            date: 'Today, 02:30 PM',
-            status: 'Pending',
-            statusColor: '#EF4444',
-            vendor: 'Prime Fresh Meats',
-            vendorAddress: 'Block A, Market Street, Ranchi',
-            customer: 'Aditya Singh',
-            customerAddress: 'Flat 402, Green Valley Apartments',
-            earning: '₹120',
-            distance: '3.2 km',
-            time: '12 mins',
-            actions: ['reject', 'accept'] as string[],
-        },
-        {
-            id: 'ORD-77210',
-            date: 'Today, 02:15 PM',
-            status: 'Picked Up',
-            statusColor: '#F59E0B',
-            vendor: 'The Urban Butcher',
-            vendorAddress: 'Main Road, Hinoo, Ranchi',
-            customer: 'Rohan Verma',
-            customerAddress: 'House 12, Road No. 4, Bariatu',
-            distance: '5.8 km',
-            time: '22 mins',
-            actions: ['navigate', 'delivered'] as string[],
-        },
-        {
-            id: 'ORD-66102',
-            date: 'Yesterday, 08:45 PM',
-            status: 'Delivered',
-            statusColor: '#10B981',
-            vendor: 'Quality Cuts',
-            vendorAddress: 'Piska More, Hehal, Ranchi',
-            customer: 'Sania Mirza',
-            customerAddress: 'Sector II, Dhurwa, Ranchi',
-            earning: '₹145',
-            distance: '4.5 km',
-            actions: [] as string[],
-        },
+    const datePresets = [
+        { label: 'Today', getValue: () => ({ start: startOfDay(new Date()), end: endOfDay(new Date()) }) },
+        { label: 'Yesterday', getValue: () => ({ start: startOfDay(subDays(new Date(), 1)), end: endOfDay(subDays(new Date(), 1)) }) },
+        { label: 'Last 7 Days', getValue: () => ({ start: startOfDay(subDays(new Date(), 6)), end: endOfDay(new Date()) }) },
+        { label: 'Last 30 Days', getValue: () => ({ start: startOfDay(subDays(new Date(), 29)), end: endOfDay(new Date()) }) },
+        { label: 'This Month', getValue: () => ({ start: startOfMonth(new Date()), end: endOfDay(new Date()) }) },
     ];
 
-    const filteredOrders = activeTab === 'All' 
-        ? orders 
-        : orders.filter(o => {
-            if (activeTab === 'Active') return ['Accepted', 'In Transit', 'Picked Up', 'Arrived'].includes(o.status);
-            return o.status === activeTab;
-        });
+    // Fetch assignments with infinite query
+    const { 
+        data, 
+        isLoading, 
+        isFetching, 
+        refetch, 
+        hasNextPage, 
+        fetchNextPage, 
+        isFetchingNextPage 
+    } = useDeliveryAssignments({
+        startDate: startDate?.toISOString(),
+        endDate: endDate?.toISOString(),
+    });
+
+    // Flatten pages to get all assignments
+    const allAssignments = data?.pages.flatMap(page => page.data.assignments) || [];
+
+    // Filter assignments based on active tab
+    const filteredAssignments = allAssignments.filter(assignment => {
+        const status = assignment.order.status;
+        if (activeTab === 'Ongoing') {
+            return status === OrderStatus.OUT_FOR_DELIVERY;
+        }
+        if (activeTab === 'Upcoming') {
+            return status === OrderStatus.PREPARING || status === OrderStatus.READY_FOR_PICKUP;
+        }
+        if (activeTab === 'Past Orders') {
+            return [OrderStatus.DELIVERED, OrderStatus.CANCELLED, OrderStatus.REFUNDED].includes(status);
+        }
+        return false;
+    });
+
+    const getStatusColor = (status: OrderStatus) => {
+        switch (status) {
+            case OrderStatus.OUT_FOR_DELIVERY: return '#3B82F6'; // Blue
+            case OrderStatus.READY_FOR_PICKUP: return '#F59E0B'; // Amber
+            case OrderStatus.PREPARING: return '#8B5CF6'; // Purple
+            case OrderStatus.DELIVERED: return '#10B981'; // Green
+            case OrderStatus.CANCELLED: return '#EF4444'; // Red
+            case OrderStatus.REFUNDED: return '#6B7280'; // Gray
+            default: return COLORS.muted;
+        }
+    };
+
+    const renderOrderCard = (assignment: any) => {
+        const { order } = assignment;
+        const vendor = order.orderVendorAssignments?.vendor;
+        const statusColor = getStatusColor(order.status);
+
+        return (
+            <TouchableOpacity key={assignment.id} style={styles.card} activeOpacity={0.9}>
+                {/* Card Header: Order ID & Status */}
+                <View style={styles.cardHeader}>
+                    <View style={styles.idBadge}>
+                        <Text style={styles.idText}>{order.orderNumber}</Text>
+                        <View style={styles.dot} />
+                        <Text style={styles.timeText}>
+                            {format(new Date(order.createdAt), 'hh:mm aa')}
+                        </Text>
+                    </View>
+                    <View style={[styles.statusPill, { backgroundColor: statusColor + '15' }]}>
+                        <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+                        <Text style={[styles.statusLabel, { color: statusColor }]}>
+                            {order.status.replace(/_/g, ' ')}
+                        </Text>
+                    </View>
+                </View>
+
+                {/* Logistics: Journey Visual */}
+                <View style={styles.journey}>
+                    <View style={styles.journeyLineWrap}>
+                        <View style={styles.pickDot} />
+                        <View style={styles.dottedLine} />
+                        <View style={styles.dropSquare} />
+                    </View>
+                    
+                    <View style={styles.journeyDetails}>
+                        <View style={styles.stop}>
+                            <Text style={styles.stopType}>PICKUP</Text>
+                            <Text style={styles.stopName}>{vendor?.shopName || 'Minta Fresh Vendor'}</Text>
+                            <Text style={styles.stopLoc} numberOfLines={1}>{vendor?.address || 'Address not available'}</Text>
+                        </View>
+                        
+                        <View style={styles.stop}>
+                            <Text style={styles.stopType}>DROP</Text>
+                            <Text style={styles.stopName}>{order.address?.receiverName || 'Customer'}</Text>
+                            <Text style={styles.stopLoc} numberOfLines={1}>{order.address?.mainAddress || 'Address not available'}</Text>
+                        </View>
+                    </View>
+                </View>
+
+                {/* Stats Row */}
+                <View style={styles.statsRow}>
+                    <View style={styles.stat}>
+                        <MaterialCommunityIcons name="package-variant" size={16} color={COLORS.muted} />
+                        <Text style={styles.statText}>{order.items?.length || 0} Items</Text>
+                    </View>
+                    <View style={[styles.stat, styles.earningStat]}>
+                        <Text style={styles.earningLabel}>Total Value</Text>
+                        <Text style={styles.earningValue}>₹{parseToDecimal(order.subtotal)}</Text>
+                    </View>
+                </View>
+            </TouchableOpacity>
+        );
+    };
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -93,16 +151,16 @@ const MyOrdersScreen = () => {
             <View style={styles.header}>
                 <View>
                     <Text style={styles.headerSubtitle}>DELIVERY LOGS</Text>
-                    <Text style={styles.headerTitle}>Daily Orders</Text>
+                    <Text style={styles.headerTitle}>My Deliveries</Text>
                 </View>
-                <TouchableOpacity style={styles.iconCircle}>
-                    <MaterialCommunityIcons name="calendar-month" size={22} color={COLORS.primary} />
+                <TouchableOpacity style={styles.iconCircle} onPress={() => refetch()}>
+                    <MaterialCommunityIcons name="refresh" size={22} color={COLORS.primary} />
                 </TouchableOpacity>
             </View>
 
             {/* Clean Tab Bar */}
             <View style={styles.tabContainer}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabContent}>
+                <View style={styles.tabContent}>
                     {tabs.map((tab) => (
                         <TouchableOpacity
                             key={tab}
@@ -114,112 +172,124 @@ const MyOrdersScreen = () => {
                             </Text>
                         </TouchableOpacity>
                     ))}
-                </ScrollView>
+                </View>
+                
+                {/* Date Filter Row for Past Orders */}
+                {activeTab === 'Past Orders' && (
+                    <View style={styles.filterContainer}>
+                        <TouchableOpacity 
+                            style={[styles.filterBtn, (startDate || endDate) && styles.filterBtnActive]}
+                            onPress={() => setIsFilterModalVisible(true)}
+                        >
+                            <MaterialCommunityIcons 
+                                name="calendar-range" 
+                                size={18} 
+                                color={startDate || endDate ? '#fff' : COLORS.primary} 
+                            />
+                            <Text style={[styles.filterBtnText, (startDate || endDate) && styles.filterBtnTextActive]}>
+                                {startDate && endDate 
+                                    ? `${format(startDate, 'MMM dd')} - ${format(endDate, 'MMM dd')}`
+                                    : 'Filter by Date'}
+                            </Text>
+                        </TouchableOpacity>
+                        
+                        {(startDate || endDate) && (
+                            <TouchableOpacity 
+                                style={styles.clearFilterBtn}
+                                onPress={() => { setStartDate(null); setEndDate(null); }}
+                            >
+                                <MaterialCommunityIcons name="close-circle" size={20} color={COLORS.muted} />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                )}
             </View>
 
             {/* Orders Feed */}
-            <ScrollView
-                style={styles.feed}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.feedContent}
+            {isLoading ? (
+                <View style={styles.loadingWrap}>
+                    <ActivityIndicator size="large" color={COLORS.primary} />
+                </View>
+            ) : (
+                <ScrollView
+                    style={styles.feed}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.feedContent}
+                    refreshControl={
+                        <RefreshControl refreshing={isFetching && !isFetchingNextPage} onRefresh={refetch} />
+                    }
+                    onScroll={({ nativeEvent }) => {
+                        const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+                        const isCloseToBottom = layoutMeasurement.height + contentOffset.y >= contentSize.height - 50;
+                        if (isCloseToBottom && hasNextPage && !isFetchingNextPage) {
+                            fetchNextPage();
+                        }
+                    }}
+                    scrollEventThrottle={400}
+                >
+                    {filteredAssignments.length === 0 ? (
+                        <View style={styles.emptyWrap}>
+                            <MaterialCommunityIcons name="clipboard-text-outline" size={60} color="#E2E8F0" />
+                            <Text style={styles.emptyTitle}>No {activeTab} Orders</Text>
+                            <Text style={styles.emptySub}>Your {activeTab.toLowerCase()} orders will be listed here.</Text>
+                        </View>
+                    ) : (
+                        filteredAssignments.map(renderOrderCard)
+                    )}
+                    
+                    {isFetchingNextPage && (
+                        <View style={{ paddingVertical: 20 }}>
+                            <ActivityIndicator size="small" color={COLORS.primary} />
+                        </View>
+                    )}
+                    
+                    <View style={{ height: 100 }} />
+                </ScrollView>
+            )}
+
+            {/* Date Filter Modal */}
+            <Modal
+                visible={isFilterModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setIsFilterModalVisible(false)}
             >
-                {filteredOrders.length === 0 ? (
-                    <View style={styles.emptyWrap}>
-                        <MaterialCommunityIcons name="clipboard-text-outline" size={60} color="#E2E8F0" />
-                        <Text style={styles.emptyTitle}>No Orders Yet</Text>
-                        <Text style={styles.emptySub}>Your {activeTab.toLowerCase()} orders will be listed here.</Text>
+                <TouchableOpacity 
+                    style={styles.modalOverlay} 
+                    activeOpacity={1} 
+                    onPress={() => setIsFilterModalVisible(false)}
+                >
+                    <View style={styles.modalContent}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>Select Date Range</Text>
+                            <TouchableOpacity onPress={() => setIsFilterModalVisible(false)}>
+                                <MaterialCommunityIcons name="close" size={24} color={COLORS.textPrimary} />
+                            </TouchableOpacity>
+                        </View>
+                        
+                        <View style={styles.presetsGrid}>
+                            {datePresets.map((preset) => (
+                                <TouchableOpacity
+                                    key={preset.label}
+                                    style={styles.presetItem}
+                                    onPress={() => {
+                                        const { start, end } = preset.getValue();
+                                        setStartDate(start);
+                                        setEndDate(end);
+                                        setIsFilterModalVisible(false);
+                                    }}
+                                >
+                                    <View style={styles.presetIcon}>
+                                        <MaterialCommunityIcons name="calendar-check" size={20} color={COLORS.primary} />
+                                    </View>
+                                    <Text style={styles.presetLabel}>{preset.label}</Text>
+                                    <MaterialCommunityIcons name="chevron-right" size={20} color={COLORS.muted} />
+                                </TouchableOpacity>
+                            ))}
+                        </View>
                     </View>
-                ) : (
-                    filteredOrders.map((order) => (
-                        <TouchableOpacity key={order.id} style={styles.card} activeOpacity={0.9}>
-                            {/* Card Header: Order ID & Status */}
-                            <View style={styles.cardHeader}>
-                                <View style={styles.idBadge}>
-                                    <Text style={styles.idText}>{order.id}</Text>
-                                    <View style={styles.dot} />
-                                    <Text style={styles.timeText}>{order.date.split(',')[1].trim()}</Text>
-                                </View>
-                                <View style={[styles.statusPill, { backgroundColor: order.statusColor + '15' }]}>
-                                    <View style={[styles.statusDot, { backgroundColor: order.statusColor }]} />
-                                    <Text style={[styles.statusLabel, { color: order.statusColor }]}>{order.status}</Text>
-                                </View>
-                            </View>
-
-                            {/* Logistics: Journey Visual */}
-                            <View style={styles.journey}>
-                                <View style={styles.journeyLineWrap}>
-                                    <View style={styles.pickDot} />
-                                    <View style={styles.dottedLine} />
-                                    <View style={styles.dropSquare} />
-                                </View>
-                                
-                                <View style={styles.journeyDetails}>
-                                    <View style={styles.stop}>
-                                        <Text style={styles.stopType}>PICKUP</Text>
-                                        <Text style={styles.stopName}>{order.vendor}</Text>
-                                        <Text style={styles.stopLoc} numberOfLines={1}>{order.vendorAddress}</Text>
-                                    </View>
-                                    
-                                    <View style={styles.stop}>
-                                        <Text style={styles.stopType}>DROP</Text>
-                                        <Text style={styles.stopName}>{order.customer}</Text>
-                                        <Text style={styles.stopLoc} numberOfLines={1}>{order.customerAddress}</Text>
-                                    </View>
-                                </View>
-                            </View>
-
-                            {/* Stats Row */}
-                            <View style={styles.statsRow}>
-                                <View style={styles.stat}>
-                                    <MaterialCommunityIcons name="map-marker-distance" size={16} color={COLORS.muted} />
-                                    <Text style={styles.statText}>{order.distance}</Text>
-                                </View>
-                                {order.time && (
-                                    <View style={styles.stat}>
-                                        <MaterialCommunityIcons name="clock-outline" size={16} color={COLORS.muted} />
-                                        <Text style={styles.statText}>{order.time}</Text>
-                                    </View>
-                                )}
-                                {order.earning && (
-                                    <View style={[styles.stat, styles.earningStat]}>
-                                        <Text style={styles.earningLabel}>Earned</Text>
-                                        <Text style={styles.earningValue}>{order.earning}</Text>
-                                    </View>
-                                )}
-                            </View>
-
-                            {/* Actions */}
-                            {order.actions.length > 0 && (
-                                <View style={styles.actionGrid}>
-                                    {order.actions.includes('reject') && (
-                                        <TouchableOpacity style={styles.secondaryBtn}>
-                                            <Text style={styles.secondaryBtnText}>Decline</Text>
-                                        </TouchableOpacity>
-                                    )}
-                                    {order.actions.includes('accept') && (
-                                        <TouchableOpacity style={styles.primaryBtn}>
-                                            <Text style={styles.primaryBtnText}>Accept Order</Text>
-                                        </TouchableOpacity>
-                                    )}
-                                    {order.actions.includes('navigate') && (
-                                        <TouchableOpacity style={styles.activeBtn}>
-                                            <MaterialIcons name="navigation" size={20} color="#fff" />
-                                            <Text style={styles.activeBtnText}>Navigate</Text>
-                                        </TouchableOpacity>
-                                    )}
-                                    {order.actions.includes('delivered') && (
-                                        <TouchableOpacity style={[styles.activeBtn, { backgroundColor: '#10B981' }]}>
-                                            <MaterialIcons name="check-circle" size={20} color="#fff" />
-                                            <Text style={styles.activeBtnText}>Complete</Text>
-                                        </TouchableOpacity>
-                                    )}
-                                </View>
-                            )}
-                        </TouchableOpacity>
-                    ))
-                )}
-                <View style={{ height: 120 }} />
-            </ScrollView>
+                </TouchableOpacity>
+            </Modal>
         </SafeAreaView>
     );
 };
@@ -260,19 +330,55 @@ const styles = StyleSheet.create({
     },
     tabContainer: {
         backgroundColor: '#fff',
-        paddingBottom: 10,
+        paddingBottom: 12,
         borderBottomWidth: 1,
         borderBottomColor: '#F1F5F9',
     },
     tabContent: {
+        flexDirection: 'row',
         paddingHorizontal: 20,
         gap: 12,
+        justifyContent: 'space-between',
+        marginBottom: 12,
+    },
+    filterContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        gap: 10,
+    },
+    filterBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#F1F5F9',
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        borderRadius: 12,
+        gap: 8,
+        borderWidth: 1,
+        borderColor: '#E2E8F0',
+    },
+    filterBtnActive: {
+        backgroundColor: COLORS.primary,
+        borderColor: COLORS.primary,
+    },
+    filterBtnText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
+    },
+    filterBtnTextActive: {
+        color: '#fff',
+    },
+    clearFilterBtn: {
+        padding: 4,
     },
     tabBtn: {
-        paddingHorizontal: 16,
+        flex: 1,
         paddingVertical: 8,
         borderRadius: 20,
         backgroundColor: '#F1F5F9',
+        alignItems: 'center',
     },
     tabBtnActive: {
         backgroundColor: COLORS.primary,
@@ -290,6 +396,11 @@ const styles = StyleSheet.create({
     },
     feedContent: {
         padding: 20,
+    },
+    loadingWrap: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
     },
     card: {
         backgroundColor: '#fff',
@@ -435,52 +546,6 @@ const styles = StyleSheet.create({
         fontWeight: '900',
         color: COLORS.primary,
     },
-    actionGrid: {
-        flexDirection: 'row',
-        marginTop: 20,
-        gap: 12,
-    },
-    primaryBtn: {
-        flex: 1,
-        backgroundColor: COLORS.primary,
-        height: 48,
-        borderRadius: 14,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    primaryBtnText: {
-        color: '#fff',
-        fontSize: 15,
-        fontWeight: 'bold',
-    },
-    secondaryBtn: {
-        paddingHorizontal: 24,
-        height: 48,
-        borderRadius: 14,
-        backgroundColor: '#F1F5F9',
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    secondaryBtnText: {
-        color: '#64748B',
-        fontSize: 15,
-        fontWeight: 'bold',
-    },
-    activeBtn: {
-        flex: 1,
-        flexDirection: 'row',
-        backgroundColor: '#000',
-        height: 48,
-        borderRadius: 14,
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 8,
-    },
-    activeBtnText: {
-        color: '#fff',
-        fontSize: 15,
-        fontWeight: 'bold',
-    },
     emptyWrap: {
         alignItems: 'center',
         justifyContent: 'center',
@@ -499,6 +564,59 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         paddingHorizontal: 40,
     },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'flex-end',
+    },
+    modalContent: {
+        backgroundColor: '#fff',
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        padding: 24,
+        minHeight: 400,
+    },
+    modalHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 24,
+    },
+    modalTitle: {
+        fontSize: 20,
+        fontWeight: 'bold',
+        color: COLORS.textPrimary,
+    },
+    presetsGrid: {
+        gap: 12,
+    },
+    presetItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#F8FAFC',
+        padding: 16,
+        borderRadius: 16,
+        gap: 12,
+    },
+    presetIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 10,
+        backgroundColor: '#fff',
+        justifyContent: 'center',
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 4,
+        elevation: 2,
+    },
+    presetLabel: {
+        flex: 1,
+        fontSize: 15,
+        fontWeight: '700',
+        color: COLORS.textPrimary,
+    },
 });
 
-export default MyOrdersScreen;
+export default DeliveryiesScreen;

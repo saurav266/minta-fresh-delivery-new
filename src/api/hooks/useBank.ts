@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api';
-import { ErrorMessage } from '../../utils/utils';
+import { ErrorMessage, SuccessMessage } from '../../utils/utils';
 
 export interface BankAccount {
   id: string;
@@ -82,6 +82,7 @@ export const useCreateBankAccount = () => {
   return useMutation({
     mutationFn: (data: CreateBankData) => createBankAccount(data),
     onSuccess: () => {
+      SuccessMessage("Bank account created successfully")
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
       },
     onError: (error) => {
@@ -95,6 +96,7 @@ export const useUpdateBankAccount = () => {
   return useMutation({
     mutationFn: ({ bankId, data }: { bankId: string; data: UpdateBankData }) => updateBankAccount({ bankId, data }),
     onSuccess: (response) => {
+      SuccessMessage("Bank account updated successfully")
       queryClient.invalidateQueries({ queryKey: ['bank-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['bank-account', response.data.id] });
       },
