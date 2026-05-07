@@ -7,6 +7,7 @@ import StackNavigation from './navigation/Stack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { COLORS } from './themes/theme';
 
+
 const queryClient = new QueryClient();
 
 const App = () => {
