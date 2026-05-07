@@ -35,6 +35,8 @@ import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
 import { COLORS } from '../../themes/theme';
 import { BroadcastStatus } from '../../types/order.types';
 import {startOfDay, endOfDay} from "date-fns"
+import NewOrderModal from '../../components/order/NewOrderModal';
+import { useAcceptOrder, useRejectOrder } from '../../api/hooks/useOrder';
 const { width } = Dimensions.get('window');
 
 // --- CONFIGURATION ---
@@ -84,6 +86,11 @@ const App = () => {
   const { data: deliveryPartner } = useDeliveryPartner(deliveryId ?? '');
   const warnings = useWarningData();
   const searchAnim = useRef(new Animated.Value(0)).current;
+
+  // --- MODAL STATE ---
+  const [modalVisible, setModalVisible] = useState(false);
+  const acceptOrderMutation = useAcceptOrder();
+  const rejectOrderMutation = useRejectOrder();
 
   // --- RADAR ANIMATION ---
   useEffect(() => {
@@ -142,6 +149,7 @@ const App = () => {
     endDate: endOfDay(new Date()).toISOString(),
   });
   const broadcastedOrders = broadcastData?.pages[0]?.data.broadcasts || [];
+  const newBroadcastedOrders = broadcastedOrders.filter(b => b.status === BroadcastStatus.PENDING);
 
   const getBroadcastStatusColor = (status: BroadcastStatus) => {
     switch (status) {
@@ -149,7 +157,6 @@ const App = () => {
       case BroadcastStatus.ACCEPTED: return '#10B981';
       case BroadcastStatus.REJECTED: return '#EF4444';
       case BroadcastStatus.MISSED: return '#6B7280';
-      default: return COLORS.muted;
     }
   };
 
@@ -334,17 +341,29 @@ const App = () => {
               </TouchableOpacity>
             </View>
 
-            {/* Broadcasted Orders Section */}
-            <View style={styles.section}>
-              <View style={styles.rewardHeaderRow}>
-                <Text style={styles.sectionHeader}>New Broadcasted Orders</Text>
-                <TouchableOpacity
-                  style={styles.seeAllBtn}
-                  onPress={() => navigation.navigate('BrodcastedOrder')}
-                >
-                  <Text style={styles.seeAllText}>See All</Text>
-                </TouchableOpacity>
-              </View>
+              <View style={styles.section}>
+                <View style={styles.rewardHeaderRow}>
+                  <Text style={styles.sectionHeader}>New Broadcasted Orders</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <TouchableOpacity
+                      style={styles.newBtn}
+                      onPress={() => setModalVisible(true)}
+                    >
+                      <Text style={styles.newBtnText}>New</Text>
+                      {newBroadcastedOrders.length > 0 && (
+                        <View style={styles.newBadge}>
+                          <Text style={styles.newBadgeText}>{newBroadcastedOrders.length}</Text>
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.seeAllBtn}
+                      onPress={() => navigation.navigate('BrodcastedOrder')}
+                    >
+                      <Text style={styles.seeAllText}>See All</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
 
               {broadcastedOrders.length === 0 ? (
                 <View style={styles.emptyBroadcast}>
@@ -413,6 +432,12 @@ const App = () => {
             <View style={{ height: 120 }} />
           </BottomSheetScrollView>
         </BottomSheet>
+
+        <NewOrderModal 
+          visible={modalVisible}
+          orders={newBroadcastedOrders}
+          onDismiss={() => setModalVisible(false)}
+        />
       </View>
     </GestureHandlerRootView>
   );
@@ -780,6 +805,34 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: 'bold',
     color: COLORS.primary,
+  },
+  newBtn: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  newBtnText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  newBadge: {
+    backgroundColor: COLORS.highlight,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  newBadgeText: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   emptyBroadcast: {
     backgroundColor: '#F8FAFC',
