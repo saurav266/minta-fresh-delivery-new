@@ -1,10 +1,10 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { resetToLogin, triggerLogout } from '../helpers/navigationService';
+import { API_BASE_URL } from '../constants/config';
 
 const api = axios.create({
-  baseURL: 'http://192.168.1.6:4000/api/v1/minta-fresh',
-  // baseURL: 'https://api.mintafresh.com/api/v1/minta-fresh',
+  baseURL: API_BASE_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',

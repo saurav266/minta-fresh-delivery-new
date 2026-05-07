@@ -8,37 +8,33 @@ import React, {
   useState,
 } from 'react';
 import {
+  Animated,
   Dimensions,
+  Easing,
   Image,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
-  StatusBar,
-  Animated,
-  Easing,
-  ScrollView,
+  View
 } from 'react-native';
-import { 
-  GestureHandlerRootView, 
-  FlatList as GestureHandlerFlatList 
+import {
+  FlatList as GestureHandlerFlatList,
+  GestureHandlerRootView
 } from 'react-native-gesture-handler';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
+import OnlineToggle from '../../components/online/OnlineToggle';
+import { OrderCard } from '../../components/order/OrderCard';
 import WarningBannerSlider from '../../components/warning/WarningBanner';
 import { useWarningData } from '../../components/warning/useWarningData';
 import { useAuth } from '../../context/AuthContext';
 import { useDeliveryPartner } from '../../hooks/useDeliveryPartner';
 import { COLORS } from '../../themes/theme';
-import OnlineToggle from '../../components/online/OnlineToggle';
-import { useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
-import { format } from 'date-fns';
-import { parseToDecimal } from '../../utils/utils';
-import { OrderStatus, BroadcastStatus } from '../../types/order.types';
-import { OrderCard } from '../../components/order/OrderCard';
-
+import { BroadcastStatus } from '../../types/order.types';
+import {startOfDay, endOfDay} from "date-fns"
 const { width } = Dimensions.get('window');
 
 // --- CONFIGURATION ---
@@ -142,6 +138,8 @@ const App = () => {
   // Fetch Broadcasted Orders
   const { data: broadcastData } = useDeliveryBroadcastedOrders({
     limit: 10,
+    startDate: startOfDay(new Date()).toISOString(),
+    endDate: endOfDay(new Date()).toISOString(),
   });
   const broadcastedOrders = broadcastData?.pages[0]?.data.broadcasts || [];
 
