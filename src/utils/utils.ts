@@ -4,10 +4,11 @@ import { ToastAndroid } from "react-native";
 type DecimalObj = {s: number; e: number; d: number[]};
 
 export function parseToDecimal(
-  price: number | DecimalObj | null | undefined,
+  price: number | string | DecimalObj | null | undefined,
 ): number {
   if (!price) return 0;
   if (typeof price === 'number') return price;
+  if (typeof price === 'string') return Number(price) || 0;
 
   const high = price.d?.[0] ?? 0;
   const low = price.d?.[1] ?? 0;

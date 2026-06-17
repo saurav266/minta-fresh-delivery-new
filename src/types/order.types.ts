@@ -133,7 +133,23 @@ export interface OrderSnapshot {
   timestamps: OrderTimestampsSnapshot;
   address: AddressSnapshot;
   orderVendorAssignments?: OrderVendorAssignmentSnapshot;
+  tracking?: OrderTrackingSnapshot[];
 }
+
+export interface OrderTrackingSnapshot {
+  id: string;
+  orderId: string;
+  eventType: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  location?: string | null;
+  eta?: number | null;
+  notes?: string | null;
+  executedBy: string;
+  timestamp: string;
+}
+
+export interface FullOrderDetails extends OrderSnapshot {}
 
 export interface DeliveryBroadcastItem {
   id: string;

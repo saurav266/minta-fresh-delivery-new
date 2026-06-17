@@ -21,7 +21,7 @@ export type RootStackParamList = {
   Address: undefined;
 
   // Order
-  OrderDetails: undefined;
+  OrderDetails: { orderId: string };
   BrodcastedOrder: undefined;
 
   // Gigs
@@ -93,6 +93,7 @@ export type RootTabParamList = {
 };
 
 
-export type AppNavigation = {
+export type AppNavigation<RouteName extends keyof RootStackParamList = any> = {
     navigation: NavigationProp<RootStackParamList>;
+    route: { params?: RootStackParamList[RouteName] };
 }

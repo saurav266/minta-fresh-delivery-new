@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import api from "../api";
 import { 
   DeliveryBroadcastApiResponse, 
@@ -10,7 +10,8 @@ import {
   PickupOrderPayload,
   PickupOrderResponse,
   DeliverOrderPayload,
-  DeliverOrderResponse
+  DeliverOrderResponse,
+  FullOrderDetails
 } from "../../types/order.types";
 import { ErrorMessage, SuccessMessage } from "../../utils/utils";
 
@@ -38,6 +39,20 @@ export const useDeliveryBroadcastedOrders = (filters: DeliveryBroadcastFilter) =
     initialPageParam: 1,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+};
+
+/**
+ * Fetch a single order's full details by ID or Order Number
+ */
+export const useOrderDetails = (params: { id?: string; orderNumber?: string }) => {
+    return useQuery<FullOrderDetails>({
+        queryKey: ['order-details', params],
+        queryFn: async () => {
+            const { data } = await api.get('/order/details', { params });
+            return data.data;
+        },
+        enabled: !!(params.id || params.orderNumber),
+    });
 };
 
 /**
@@ -81,6 +96,7 @@ export const useAcceptOrder = () => {
       SuccessMessage("Order accepted successfully")
       queryClient.invalidateQueries({ queryKey: ["deliveryBroadcastedOrders"] });
       queryClient.invalidateQueries({ queryKey: ["deliveryAssignments"] });
+      queryClient.invalidateQueries({ queryKey: ["order-details"] });
     },
     onError: (error) => {
       ErrorMessage(error)
@@ -101,6 +117,7 @@ export const useRejectOrder = () => {
     onSuccess: () => {
       SuccessMessage("Order rejected successfully")
       queryClient.invalidateQueries({ queryKey: ["deliveryBroadcastedOrders"] });
+      queryClient.invalidateQueries({ queryKey: ["order-details"] });
     },
     onError: (error) => {
       ErrorMessage(error)
@@ -121,6 +138,7 @@ export const useMarkOrderOutForDelivery = () => {
     onSuccess: () => {
       SuccessMessage("Order marked as picked up successfully")
       queryClient.invalidateQueries({ queryKey: ["deliveryAssignments"] });
+      queryClient.invalidateQueries({ queryKey: ["order-details"] });
     },
     onError: (error) => {
       ErrorMessage(error)
@@ -141,6 +159,7 @@ export const useMarkOrderDelivered = () => {
     onSuccess: () => {
       SuccessMessage("Order marked as delivered successfully")
       queryClient.invalidateQueries({ queryKey: ["deliveryAssignments"] });
+      queryClient.invalidateQueries({ queryKey: ["order-details"] });
     },
     onError: (error) => {
       ErrorMessage(error)
