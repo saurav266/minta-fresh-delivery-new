@@ -1,14 +1,13 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     Animated,
     Dimensions,
-    Image,
+    Easing,
     Modal,
     StyleSheet,
     Text,
     TouchableOpacity,
-    View,
-    Easing,
+    View
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { COLORS } from '../../themes/theme';

@@ -6,6 +6,7 @@ import AuthProvider from './context/AuthContext';
 import StackNavigation from './navigation/Stack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { COLORS } from './themes/theme';
+import { WebSocketProvider } from './context/WebSocketContext';
 
 const queryClient = new QueryClient();
 
@@ -22,7 +23,9 @@ const App = () => {
         />
         <SafeAreaProvider>
           <AuthProvider>
-            <StackNavigation />
+            <WebSocketProvider>
+              <StackNavigation />
+            </WebSocketProvider>
           </AuthProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>

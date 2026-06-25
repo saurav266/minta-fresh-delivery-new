@@ -37,6 +37,9 @@ import { BroadcastStatus } from '../../types/order.types';
 import {startOfDay, endOfDay} from "date-fns"
 import NewOrderModal from '../../components/order/NewOrderModal';
 import { useAcceptOrder, useRejectOrder } from '../../api/hooks/useOrder';
+import { wsService } from '../../socket/websocket.service';
+import { EVENT_TYPES } from '../../constants/event.constant';
+import { queryClient } from '../../api/queryClient';
 const { width } = Dimensions.get('window');
 
 // --- CONFIGURATION ---
@@ -91,6 +94,14 @@ const App = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const acceptOrderMutation = useAcceptOrder();
   const rejectOrderMutation = useRejectOrder();
+
+  useEffect(()=>{
+    const handler = (msg: any) => {
+      console.log('📦 [Delivery Home] Incoming Order Alert:', msg);
+    };
+    wsService.on(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
+    return () => wsService.off(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
+  },[modalVisible, queryClient]);
 
   // --- RADAR ANIMATION ---
   useEffect(() => {
