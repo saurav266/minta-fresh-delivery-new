@@ -95,13 +95,13 @@ const App = () => {
   const acceptOrderMutation = useAcceptOrder();
   const rejectOrderMutation = useRejectOrder();
 
-  useEffect(()=>{
-    const handler = (msg: any) => {
-      console.log('📦 [Delivery Home] Incoming Order Alert:', msg);
-    };
-    wsService.on(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
-    return () => wsService.off(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
-  },[modalVisible, queryClient]);
+  // useEffect(()=>{
+  //   const handler = (msg: any) => {
+  //     console.log('📦 [Delivery Home] Incoming Order Alert:', msg);
+  //   };
+  //   wsService.on(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
+  //   return () => wsService.off(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
+  // },[modalVisible, queryClient]);
 
   // --- RADAR ANIMATION ---
   useEffect(() => {
