@@ -658,7 +658,7 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
                     <View style={styles.earningsBox}>
                         <View style={styles.summaryRow}>
                             <Text style={styles.earningsText}>Your Earnings</Text>
-                            <Text style={styles.earningsText}>₹{parseToDecimal(order.deliveryFee).toFixed(2)}</Text>
+                            <Text style={styles.earningsText}>₹{parseToDecimal(order.orderDeliveryAssignment?.totalPay).toFixed(2)}</Text>
                         </View>
                     </View>
                 </View>

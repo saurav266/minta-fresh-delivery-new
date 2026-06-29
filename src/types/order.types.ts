@@ -150,7 +150,9 @@ export interface OrderTrackingSnapshot {
   timestamp: string;
 }
 
-export interface FullOrderDetails extends OrderSnapshot {}
+export interface FullOrderDetails extends OrderSnapshot {
+    deliveryPayout: any;
+}
 
 export interface DeliveryBroadcastItem {
   id: string;

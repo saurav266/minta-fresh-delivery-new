@@ -12,6 +12,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { COLORS } from '../../themes/theme';
 import { AcceptOrderButton, RejectOrderButton } from './order.action';
+import { parseToDecimal } from '../../utils/utils';
 
 const { height: screenHeight, width: screenWidth } = Dimensions.get('window');
 const maxWidth = Math.min(screenWidth * 0.95, 420);
@@ -128,7 +129,7 @@ const NewOrderModal: React.FC<NewOrderModalProps> = ({
 
     const order = currentOrder.order;
     const orderId = order?.orderNumber?.split('-').pop() || 'N/A';
-    const earnings = "₹45.00";
+    const earnings = "₹" + parseToDecimal(currentOrder.partnerPayout || order?.deliveryPayout?.totalPay || order?.deliveryFee).toFixed(2);
     const vendor = order?.orderVendorAssignments?.vendor;
     const itemCount = order?.items?.length || 0;
 

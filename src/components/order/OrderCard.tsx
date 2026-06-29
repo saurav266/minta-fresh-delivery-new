@@ -126,7 +126,7 @@ export const OrderCard = ({ item, onPress }: OrderCardProps) => {
                     
                     <View style={styles.earningsBlock}>
                         <Text style={styles.earningsLabel}>Your Earning</Text>
-                        <Text style={styles.earningsValue}>₹45.00</Text>
+                        <Text style={styles.earningsValue}>₹{parseToDecimal(item.partnerPayout).toFixed(2)}</Text>
                     </View>
                 </View>
             </TouchableOpacity>
