@@ -97,6 +97,7 @@ export const useAcceptOrder = () => {
       queryClient.invalidateQueries({ queryKey: ["deliveryBroadcastedOrders"] });
       queryClient.invalidateQueries({ queryKey: ["deliveryAssignments"] });
       queryClient.invalidateQueries({ queryKey: ["order-details"] });
+      queryClient.invalidateQueries({ queryKey: ["deliveryTodayStats"] });
     },
     onError: (error) => {
       ErrorMessage(error)
@@ -160,9 +161,44 @@ export const useMarkOrderDelivered = () => {
       SuccessMessage("Order marked as delivered successfully")
       queryClient.invalidateQueries({ queryKey: ["deliveryAssignments"] });
       queryClient.invalidateQueries({ queryKey: ["order-details"] });
+      queryClient.invalidateQueries({ queryKey: ["deliveryTodayStats"] });
     },
     onError: (error) => {
       ErrorMessage(error)
+    },
+  });
+};
+
+/**
+ * Fetch today's delivery stats (total earnings, total orders completed)
+ */
+export const useDeliveryTodayStats = () => {
+  return useQuery({
+    queryKey: ['deliveryTodayStats'],
+    queryFn: async () => {
+      const { data } = await api.get('/order/delivery/today-stats');
+      return data.data;
+    },
+    staleTime: 1000 * 30, // 30 seconds
+  });
+};
+
+/**
+ * Mutation to claim a daily reward level.
+ */
+export const useClaimDeliveryReward = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, number>({
+    mutationFn: async (level: number) => {
+      const { data } = await api.post('/order/delivery/claim-reward', { level });
+      return data;
+    },
+    onSuccess: () => {
+      SuccessMessage("Reward claimed successfully");
+      queryClient.invalidateQueries({ queryKey: ["deliveryTodayStats"] });
+    },
+    onError: (error) => {
+      ErrorMessage(error);
     },
   });
 };

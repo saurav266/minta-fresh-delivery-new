@@ -25,7 +25,13 @@ import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useDeliveryBroadcastedOrders } from '../../api/hooks/useOrder';
+import { 
+  useDeliveryBroadcastedOrders, 
+  useAcceptOrder, 
+  useRejectOrder, 
+  useDeliveryTodayStats,
+  useClaimDeliveryReward
+} from '../../api/hooks/useOrder';
 import OnlineToggle from '../../components/online/OnlineToggle';
 import { OrderCard } from '../../components/order/OrderCard';
 import WarningBannerSlider from '../../components/warning/WarningBanner';
@@ -36,7 +42,6 @@ import { COLORS } from '../../themes/theme';
 import { BroadcastStatus } from '../../types/order.types';
 import {startOfDay, endOfDay} from "date-fns"
 import NewOrderModal from '../../components/order/NewOrderModal';
-import { useAcceptOrder, useRejectOrder } from '../../api/hooks/useOrder';
 import { wsService } from '../../socket/websocket.service';
 import { EVENT_TYPES } from '../../constants/event.constant';
 import { queryClient } from '../../api/queryClient';
@@ -167,7 +172,9 @@ const App = () => {
     return () => clearInterval(interval);
   }, [dynamicTopSlides.length]);
 
-  const completedCount = 0; // Mock current count
+  const { data: todayStats } = useDeliveryTodayStats();
+  const completedCount = todayStats?.totalOrdersCompletedToday ?? 0;
+  const claimRewardMutation = useClaimDeliveryReward();
   const totalTarget = 20;
 
   // Fetch Broadcasted Orders
@@ -316,7 +323,7 @@ const App = () => {
             <View style={styles.snapshotGrid}>
               <View style={[styles.snapshotCard, { backgroundColor: COLORS.secondary }]}>
                 <MaterialCommunityIcons name="currency-inr" size={24} color={COLORS.primary} />
-                <Text style={styles.snapshotValue}>₹0.00</Text>
+                <Text style={styles.snapshotValue}>₹{(todayStats?.totalEarningsToday ?? 0).toFixed(2)}</Text>
                 <Text style={styles.snapshotLabel}>Today's Pay</Text>
               </View>
               <View style={[styles.snapshotCard, { backgroundColor: '#E0F2F1' }]}>
@@ -420,7 +427,7 @@ const App = () => {
               </View>
 
               <View style={styles.rewardList}>
-                {DAILY_REWARDS.map(reward => {
+                {(todayStats?.dailyRewards || DAILY_REWARDS).map((reward: any) => {
                   const progress = Math.min(completedCount / reward.target, 1);
 
                   return (
@@ -451,6 +458,20 @@ const App = () => {
                           <View style={[styles.progressFill, { width: `${progress * 100}%`, backgroundColor: reward.color }]} />
                         </View>
                       </View>
+
+                      {reward.isClaimed ? (
+                        <View style={[styles.claimButton, { backgroundColor: '#E0F2F1', borderColor: '#4DB6AC', borderWidth: 1 }]}>
+                          <Text style={[styles.claimButtonText, { color: '#00796B' }]}>Claimed ✓</Text>
+                        </View>
+                      ) : reward.isClaimable ? (
+                        <TouchableOpacity 
+                          style={[styles.claimButton, { backgroundColor: reward.color }]}
+                          onPress={() => claimRewardMutation.mutate(reward.level)}
+                          disabled={claimRewardMutation.isPending}
+                        >
+                          <Text style={styles.claimButtonText}>Claim ₹{reward.reward}</Text>
+                        </TouchableOpacity>
+                      ) : null}
                     </View>
                   );
                 })}
@@ -1011,6 +1032,18 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#F1F5F9',
     alignItems: 'center',
+  },
+  claimButton: {
+    marginTop: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  claimButtonText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
 
