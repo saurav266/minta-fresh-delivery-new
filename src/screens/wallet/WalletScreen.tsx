@@ -1,20 +1,21 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  StatusBar,
-  Modal,
-  Dimensions,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { COLORS } from '../../themes/theme';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React from 'react';
+import { useWalletTransactions } from '../../api/hooks/useWallet';
+import { parseToDecimal } from '../../utils/utils';
+import {
+  Dimensions,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { COLORS } from '../../themes/theme';
 import { RootStackParamList } from '../../types/type';
 
 const { width } = Dimensions.get('window');
@@ -22,6 +23,8 @@ const { width } = Dimensions.get('window');
 const WalletScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [showCashLimitModal, setShowCashLimitModal] = React.useState(false);
+  const { data: walletData } = useWalletTransactions(1, 1);
+  const balance = parseToDecimal(walletData?.totalBalance);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -42,14 +45,14 @@ const WalletScreen = () => {
         >
           <View style={styles.insightHeader}>
             <View style={styles.insightLabelContainer}>
-                <Text style={styles.insightLabel}>Current Week Earnings</Text>
-                <Text style={styles.insightPeriod}>9 Mar - 15 Mar</Text>
+                <Text style={styles.insightLabel}>Wallet Balance</Text>
+                {/* <Text style={styles.insightPeriod}>9 Mar - 15 Mar</Text> */}
             </View>
             <View style={styles.insightIconContainer}>
                 <MaterialCommunityIcons name="trending-up" size={24} color="#fff" />
             </View>
           </View>
-          <Text style={styles.mainAmount}>₹0</Text>
+          <Text style={styles.mainAmount}>₹{balance.toFixed(2)}</Text>
           <View style={styles.viewDetailsRow}>
             <Text style={styles.viewDetailsText}>View full breakdown</Text>
             <MaterialIcons name="chevron-right" size={20} color="rgba(255,255,255,0.7)" />
@@ -57,7 +60,7 @@ const WalletScreen = () => {
         </TouchableOpacity>
 
         {/* Pocket Management Card */}
-        <View style={styles.managementCard}>
+        {/* <View style={styles.managementCard}>
             <Text style={styles.sectionHeader}>Pocket Balance</Text>
             
             <TouchableOpacity 
@@ -92,7 +95,7 @@ const WalletScreen = () => {
                     <Text style={[styles.actionBtnText, { color: COLORS.primary }]}>Withdraw</Text>
                 </TouchableOpacity>
             </View>
-        </View>
+        </View> */}
 
         {/* Secondary Services Area */}
         <View style={styles.servicesGrid}>
@@ -110,7 +113,7 @@ const WalletScreen = () => {
                 <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
             </TouchableOpacity>
 
-            <TouchableOpacity 
+            {/* <TouchableOpacity 
                 style={styles.serviceItem}
                 onPress={() => navigation.navigate('CustomerTips')}
             >
@@ -122,15 +125,15 @@ const WalletScreen = () => {
                     <Text style={styles.serviceStatus}>₹0 in balance</Text>
                 </View>
                 <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
             <TouchableOpacity style={styles.serviceItem}>
                 <View style={[styles.serviceIconWrap, { backgroundColor: '#FFF3E0' }]}>
                     <MaterialCommunityIcons name="bank-outline" size={24} color="#FB8C00" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={styles.serviceTitle}>Bank Settlement</Text>
-                    <Text style={styles.serviceStatus}>Weekly Payouts</Text>
+                    <Text style={styles.serviceTitle}>Payout</Text>
+                    <Text style={styles.serviceStatus}>Withdraw Earnings</Text>
                 </View>
                 <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
             </TouchableOpacity>

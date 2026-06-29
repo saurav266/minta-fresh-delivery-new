@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -6,21 +6,23 @@ import {
   ScrollView,
   TouchableOpacity,
   StatusBar,
-  Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../themes/theme';
-
-const { width } = Dimensions.get('window');
+import { useWalletTransactions } from '../../api/hooks/useWallet';
+import { format } from 'date-fns';
+import { parseToDecimal } from '../../utils/utils';
 
 const EarningsScreen = () => {
   const navigation = useNavigation();
-  const [activeTab, setActiveTab] = useState('Week');
+  const { data: walletData, isLoading } = useWalletTransactions(1, 50);
 
-  const tabs = ['Day', 'Week', 'Month'];
+  const balance = parseToDecimal(walletData?.totalBalance);
+  const transactions = walletData?.transactions || [];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,128 +33,68 @@ const EarningsScreen = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <MaterialIcons name="arrow-back" size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Analytics</Text>
-        <TouchableOpacity style={styles.shareButton}>
-          <MaterialCommunityIcons name="export-variant" size={22} color={COLORS.primary} />
-        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Earnings & Wallet</Text>
+        <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Tabs - Sleek Pill Design */}
-        <View style={styles.tabContainer}>
-          {tabs.map((tab) => (
-            <TouchableOpacity
-              key={tab}
-              style={[
-                styles.tabButton,
-                activeTab === tab && styles.activeTabButton,
-              ]}
-              onPress={() => setActiveTab(tab)}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  activeTab === tab && styles.activeTabText,
-                ]}
-              >
-                {tab}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      {isLoading ? (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
-
-        {/* Amount & Date Card */}
-        <View style={styles.periodSummaryCard}>
-          <View style={styles.dateSelector}>
-              <TouchableOpacity>
-                <MaterialIcons name="chevron-left" size={24} color={COLORS.muted} />
-              </TouchableOpacity>
-              <Text style={styles.currentPeriod}>09 Mar - 15 Mar</Text>
-              <TouchableOpacity>
-                <MaterialIcons name="chevron-right" size={24} color="#CCC" />
-              </TouchableOpacity>
+      ) : (
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {/* Amount Card */}
+          <View style={styles.periodSummaryCard}>
+            <Text style={styles.balanceLabel}>Wallet Balance</Text>
+            <Text style={styles.totalAmount}>₹{balance.toFixed(2)}</Text>
           </View>
-          <Text style={styles.totalAmount}>₹0</Text>
-          <View style={styles.growthBadge}>
-             <MaterialIcons name="trending-up" size={14} color="#10B981" />
-             <Text style={styles.growthValue}>0% vs last {activeTab.toLowerCase()}</Text>
+
+          {/* Transactions Header */}
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Transactions History</Text>
           </View>
-        </View>
 
-        {/* Visual Chart Area */}
-        <View style={styles.chartContainer}>
-           <View style={styles.chartHeader}>
-               <Text style={styles.chartTitle}>Daily Activity</Text>
-               <MaterialIcons name="sort" size={20} color={COLORS.muted} />
-           </View>
-           
-           <View style={styles.chartVisual}>
-              {[9, 10, 11, 12, 13, 14, 15].map((day) => (
-                 <View key={day} style={styles.chartColumn}>
-                    <View style={styles.chartBarPlaceholder} />
-                    <Text style={styles.chartLabel}>{day}</Text>
-                 </View>
-              ))}
-           </View>
-        </View>
-
-        {/* Stats Grid - Consistent with Home Screen Snapshots */}
-        <View style={styles.statsGrid}>
-            <View style={[styles.statCard, { backgroundColor: COLORS.secondary }]}>
-                <MaterialCommunityIcons name="moped" size={24} color={COLORS.primary} />
-                <View>
-                    <Text style={styles.statVal}>0</Text>
-                    <Text style={styles.statTitle}>Gigs Done</Text>
-                </View>
+          {/* Transactions List */}
+          {transactions.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <MaterialCommunityIcons name="wallet-outline" size={48} color={COLORS.muted} />
+              <Text style={styles.emptyText}>No transactions recorded yet</Text>
             </View>
-            <View style={[styles.statCard, { backgroundColor: '#E0F2F1' }]}>
-                <MaterialCommunityIcons name="clock-outline" size={24} color="#00897B" />
-                <View>
-                    <Text style={styles.statVal}>0h 0m</Text>
-                    <Text style={styles.statTitle}>On Duty</Text>
-                </View>
+          ) : (
+            <View style={styles.transactionList}>
+              {transactions.map((tx) => {
+                const isCredit = tx.type === 'CREDIT';
+                const dateStr = tx.createdAt ? format(new Date(tx.createdAt), 'dd MMM yyyy, hh:mm a') : '';
+                return (
+                  <View key={tx.id} style={styles.transactionCard}>
+                    <View style={styles.txLeft}>
+                      <View style={[styles.txIcon, { backgroundColor: isCredit ? '#E8F5E9' : '#FFEBEE' }]}>
+                        <MaterialCommunityIcons 
+                          name={isCredit ? 'arrow-bottom-left' : 'arrow-top-right'} 
+                          size={20} 
+                          color={isCredit ? '#2E7D32' : '#C62828'} 
+                        />
+                      </View>
+                      <View style={styles.txDetails}>
+                        <Text style={styles.txLabel}>{tx.description || (isCredit ? 'Refund/Credit' : 'Payout/Debit')}</Text>
+                        <Text style={styles.txDate}>{dateStr}</Text>
+                      </View>
+                    </View>
+                    <View style={styles.txRight}>
+                      <Text style={[styles.txValue, { color: isCredit ? '#2E7D32' : '#C62828' }]}>
+                        {isCredit ? '+' : '-'}₹{parseToDecimal(tx.amount).toFixed(2)}
+                      </Text>
+                      <Text style={[styles.txStatus, { color: tx.status === 'SUCCESS' ? '#4CAF50' : '#FF9800' }]}>
+                        {tx.status}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })}
             </View>
-        </View>
-
-        {/* Detailed Breakdown */}
-        <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Breakdown</Text>
-            <TouchableOpacity><Text style={styles.viewMore}>Incentives Guide</Text></TouchableOpacity>
-        </View>
-
-        <View style={styles.breakdownList}>
-          <View style={styles.breakdownCard}>
-             <View style={styles.brLeft}>
-                 <View style={[styles.brIcon, { backgroundColor: '#EDE7F6' }]}>
-                    <MaterialCommunityIcons name="wallet-outline" size={20} color={COLORS.primary} />
-                 </View>
-                 <Text style={styles.brLabel}>Order Pay</Text>
-             </View>
-             <Text style={styles.brValue}>₹0</Text>
-          </View>
-
-          <View style={styles.breakdownCard}>
-             <View style={styles.brLeft}>
-                 <View style={[styles.brIcon, { backgroundColor: '#E1F5FE' }]}>
-                    <MaterialCommunityIcons name="star-outline" size={20} color="#0288D1" />
-                 </View>
-                 <Text style={styles.brLabel}>Incentives</Text>
-             </View>
-             <Text style={styles.brValue}>₹0</Text>
-          </View>
-
-          <View style={styles.breakdownCard}>
-             <View style={styles.brLeft}>
-                 <View style={[styles.brIcon, { backgroundColor: '#FBE9E7' }]}>
-                    <MaterialCommunityIcons name="plus-circle-outline" size={20} color="#D84315" />
-                 </View>
-                 <Text style={styles.brLabel}>Other Bonuses</Text>
-             </View>
-             <Text style={styles.brValue}>₹0</Text>
-          </View>
-        </View>
-
-      </ScrollView>
+          )}
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 };
@@ -178,167 +120,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: 'bold',
     color: COLORS.textPrimary,
   },
-  shareButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#fff',
+  loaderContainer: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   scrollContent: {
     padding: 20,
   },
-  
-  // Tabs
-  tabContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#fff',
-    padding: 6,
-    borderRadius: 18,
-    marginBottom: 25,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  activeTabButton: {
-    backgroundColor: COLORS.primary,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.muted,
-  },
-  activeTabText: {
-    color: '#fff',
-  },
-
-  // Period Summary
   periodSummaryCard: {
     backgroundColor: '#fff',
     borderRadius: 24,
     padding: 25,
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 25,
     borderWidth: 1,
     borderColor: '#f0f0f0',
   },
-  dateSelector: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
-    marginBottom: 15,
-  },
-  currentPeriod: {
+  balanceLabel: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: COLORS.textPrimary,
-  },
-  totalAmount: {
-    fontSize: 48,
-    fontWeight: 'bold',
-    color: COLORS.textPrimary,
-  },
-  growthBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E8F5E9',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-    marginTop: 15,
-    gap: 5,
-  },
-  growthValue: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#10B981',
-  },
-
-  // Chart
-  chartContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 24,
-    padding: 20,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#f0f0f0',
-  },
-  chartHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 25,
-  },
-  chartTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.textPrimary,
-  },
-  chartVisual: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    height: 100,
-  },
-  chartColumn: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  chartBarPlaceholder: {
-    width: 6,
-    height: 10, // Default state
-    backgroundColor: '#f5f5f5',
-    borderRadius: 3,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: '#eee',
-    borderStyle: 'dashed',
-  },
-  chartLabel: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.muted,
-  },
-
-  // Stats Grid
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 25,
-  },
-  statCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 18,
-    borderRadius: 20,
-    gap: 12,
-  },
-  statVal: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.textPrimary,
-  },
-  statTitle: {
-    fontSize: 11,
     color: COLORS.muted,
     fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 8,
   },
-
-  // Breakdown
+  totalAmount: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+  },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -350,46 +165,73 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: COLORS.textPrimary,
   },
-  viewMore: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.primary,
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 50,
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
   },
-  breakdownList: {
+  emptyText: {
+    fontSize: 14,
+    color: COLORS.muted,
+    marginTop: 10,
+    fontWeight: '500',
+  },
+  transactionList: {
     gap: 12,
-    paddingBottom: 20,
   },
-  breakdownCard: {
+  transactionCard: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: '#fff',
-    padding: 15,
+    padding: 16,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: '#f0f0f0',
   },
-  brLeft: {
+  txLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 15,
+    flex: 1,
+    marginRight: 10,
   },
-  brIcon: {
+  txIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  brLabel: {
-    fontSize: 15,
+  txDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  txLabel: {
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.textPrimary,
+    marginBottom: 4,
   },
-  brValue: {
-    fontSize: 16,
+  txDate: {
+    fontSize: 11,
+    color: COLORS.muted,
+  },
+  txRight: {
+    alignItems: 'flex-end',
+  },
+  txValue: {
+    fontSize: 15,
     fontWeight: 'bold',
-    color: COLORS.textPrimary,
+  },
+  txStatus: {
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 2,
+    textTransform: 'uppercase',
   },
 });
 

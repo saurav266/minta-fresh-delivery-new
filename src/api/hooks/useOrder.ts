@@ -179,7 +179,6 @@ export const useDeliveryTodayStats = () => {
       const { data } = await api.get('/order/delivery/today-stats');
       return data.data;
     },
-    staleTime: 1000 * 30, // 30 seconds
   });
 };
 
