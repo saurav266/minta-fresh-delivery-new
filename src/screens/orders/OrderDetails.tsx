@@ -18,6 +18,9 @@ import { useOrderDetails } from '../../api/hooks/useOrder';
 import { AppNavigation } from '../../types/type';
 import { parseToDecimal } from '../../utils/utils';
 import { PickupOrderButton, DeliverOrderButton } from '../../components/order/order.action';
+import { wsService } from '../../socket/websocket.service';
+import { EVENT_TYPES } from '../../constants/event.constant';
+import { useAuth } from '../../context/AuthContext';
 
 const styles = StyleSheet.create({
     container: {
@@ -353,8 +356,23 @@ const styles = StyleSheet.create({
 });
 
 const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
+    const { deliveryId } = useAuth();
     const { orderId } = route.params || {};
     const { data: order, isLoading, isError, refetch, isFetching } = useOrderDetails({ id: orderId });
+
+    const isAssigned = !!(order?.orderDeliveryAssignment?.deliveryPartnerId && String(order.orderDeliveryAssignment.deliveryPartnerId) === String(deliveryId));
+
+    React.useEffect(() => {
+        const handler = (msg: any) => {
+            if (String(msg?.data?.orderId) === String(orderId)) {
+                console.log(`📦 [OrderDetails] Order ${orderId} marked ready for pickup in real-time. Refetching...`);
+                refetch();
+            }
+        };
+
+        wsService.on(EVENT_TYPES.ORDER_READY_FOR_PICKUP, handler);
+        return () => wsService.off(EVENT_TYPES.ORDER_READY_FOR_PICKUP, handler);
+    }, [orderId, refetch]);
 
     if (isLoading) {
         return (
@@ -553,19 +571,21 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
                             <Text style={styles.locationHeader}>Pickup Location</Text>
                             <Text style={styles.locationName}>{vendor.shopName}</Text>
                             <View>
-                                <Text style={styles.locationAddress}>{vendor.completeAddress || vendor.mainAddress}</Text>
+                                <Text style={styles.locationAddress}>{isAssigned ? (vendor.completeAddress || vendor.mainAddress) : `${vendor.mainAddress || 'Store Location'} (Accept order to view full address)`}</Text>
                             </View>
                         </View>
-                        <View style={styles.actionButtons}>
-                            <TouchableOpacity style={styles.actionButton} onPress={() => handleCall(vendor.mobile)}>
-                                <Icon name="call" size={20} color="#8819c8" />
-                                <Text style={styles.actionButtonText}>Call Vendor</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={[styles.actionButton, styles.actionButtonPrimary]} onPress={() => handleOpenMap(vendor.latitude, vendor.longitude)}>
-                                <Icon name="navigation" size={20} color="#ffffff" />
-                                <Text style={[styles.actionButtonText, styles.actionButtonTextPrimary]}>Navigate</Text>
-                            </TouchableOpacity>
-                        </View>
+                        {isAssigned && (
+                            <View style={styles.actionButtons}>
+                                <TouchableOpacity style={styles.actionButton} onPress={() => handleCall(vendor.mobile)}>
+                                    <Icon name="call" size={20} color="#8819c8" />
+                                    <Text style={styles.actionButtonText}>Call Vendor</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={[styles.actionButton, styles.actionButtonPrimary]} onPress={() => handleOpenMap(vendor.latitude, vendor.longitude)}>
+                                    <Icon name="navigation" size={20} color="#ffffff" />
+                                    <Text style={[styles.actionButtonText, styles.actionButtonTextPrimary]}>Navigate</Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
                     </View>
                 )}
 
@@ -574,24 +594,26 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
                     <View style={styles.locationCard}>
                         <View style={{ padding: 16 }}>
                             <Text style={styles.locationHeader}>Delivery Location</Text>
-                            <Text style={styles.locationName}>{customer.receiverName || 'Guest User'}</Text>
+                            <Text style={styles.locationName}>{isAssigned ? (customer.receiverName || 'Guest User') : 'Customer (Accept order to view)'}</Text>
                             <View>
-                                <Text style={styles.locationAddress}>{customer.completeAddress || customer.mainAddress}</Text>
-                                {order.timestamps.estimatedDelivery && (
+                                <Text style={styles.locationAddress}>{isAssigned ? (customer.completeAddress || customer.mainAddress) : `${customer.mainAddress || 'Customer Location'} (Accept order to view full address)`}</Text>
+                                {isAssigned && order.timestamps.estimatedDelivery && (
                                     <Text style={styles.locationSubtext}>Est. Delivery: {safeFormat(order.timestamps.estimatedDelivery, 'h:mm a')}</Text>
                                 )}
                             </View>
                         </View>
-                        <View style={styles.actionButtons}>
-                            <TouchableOpacity style={styles.actionButton} onPress={() => handleCall(customer.receiverContact)}>
-                                <Icon name="call" size={20} color="#8819c8" />
-                                <Text style={styles.actionButtonText}>Call Customer</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity style={[styles.actionButton, styles.actionButtonPrimary]} onPress={() => handleOpenMap(customer.latitude, customer.longitude)}>
-                                <Icon name="navigation" size={20} color="#ffffff" />
-                                <Text style={[styles.actionButtonText, styles.actionButtonTextPrimary]}>Navigate</Text>
-                            </TouchableOpacity>
-                        </View>
+                        {isAssigned && (
+                            <View style={styles.actionButtons}>
+                                <TouchableOpacity style={styles.actionButton} onPress={() => handleCall(customer.receiverContact)}>
+                                    <Icon name="call" size={20} color="#8819c8" />
+                                    <Text style={styles.actionButtonText}>Call Customer</Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={[styles.actionButton, styles.actionButtonPrimary]} onPress={() => handleOpenMap(customer.latitude, customer.longitude)}>
+                                    <Icon name="navigation" size={20} color="#ffffff" />
+                                    <Text style={[styles.actionButtonText, styles.actionButtonTextPrimary]}>Navigate</Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
                     </View>
                 )}
 

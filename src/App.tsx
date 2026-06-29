@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { StatusBar, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,8 +7,7 @@ import StackNavigation from './navigation/Stack';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { COLORS } from './themes/theme';
 import { WebSocketProvider } from './context/WebSocketContext';
-
-const queryClient = new QueryClient();
+import { queryClient } from './api/queryClient';
 
 const App = () => {
   const isDarkMode = useColorScheme() === 'dark';

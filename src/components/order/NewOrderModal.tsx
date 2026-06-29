@@ -146,6 +146,11 @@ const NewOrderModal: React.FC<NewOrderModalProps> = ({
                     ]}
                 >
                     <View style={styles.modalContent}>
+                        {/* Close Button */}
+                        <TouchableOpacity style={styles.closeButton} onPress={onDismiss} activeOpacity={0.7}>
+                            <Icon name="close" size={24} color="#64748B" />
+                        </TouchableOpacity>
+
                         {/* Drag Handle */}
                         <View style={styles.handleContainer}>
                             <View style={styles.handle} />
@@ -265,6 +270,13 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.1,
         shadowRadius: 20,
         elevation: 20,
+    },
+    closeButton: {
+        position: 'absolute',
+        top: 12,
+        right: 20,
+        zIndex: 10,
+        padding: 4,
     },
     handleContainer: {
         width: '100%',

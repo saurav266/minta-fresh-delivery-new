@@ -40,6 +40,7 @@ import { useAcceptOrder, useRejectOrder } from '../../api/hooks/useOrder';
 import { wsService } from '../../socket/websocket.service';
 import { EVENT_TYPES } from '../../constants/event.constant';
 import { queryClient } from '../../api/queryClient';
+import { handleNewDeliveryOrder, handleOrderReady } from '../../socket/handlers/order.handler';
 const { width } = Dimensions.get('window');
 
 // --- CONFIGURATION ---
@@ -95,13 +96,29 @@ const App = () => {
   const acceptOrderMutation = useAcceptOrder();
   const rejectOrderMutation = useRejectOrder();
 
-  // useEffect(()=>{
-  //   const handler = (msg: any) => {
-  //     console.log('📦 [Delivery Home] Incoming Order Alert:', msg);
-  //   };
-  //   wsService.on(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
-  //   return () => wsService.off(EVENT_TYPES.NEW_DELIVERY_ORDER, handler);
-  // },[modalVisible, queryClient]);
+  // --- REAL-TIME NEW ORDER LISTENER ---
+  useEffect(() => {
+    const handleNewOrder = (msg: any) => {
+      console.log('📦 [Delivery Home] Incoming Order Alert:', msg);
+      const hasNewOrder = handleNewDeliveryOrder(msg);
+      if (hasNewOrder) {
+        setModalVisible(true);
+      }
+    };
+
+    const handleReadyOrder = (msg: any) => {
+      console.log('📦 [Delivery Home] Order Ready for Pickup Alert:', msg);
+      handleOrderReady(msg);
+    };
+
+    wsService.on(EVENT_TYPES.NEW_DELIVERY_ORDER, handleNewOrder);
+    wsService.on(EVENT_TYPES.ORDER_READY_FOR_PICKUP, handleReadyOrder);
+
+    return () => {
+      wsService.off(EVENT_TYPES.NEW_DELIVERY_ORDER, handleNewOrder);
+      wsService.off(EVENT_TYPES.ORDER_READY_FOR_PICKUP, handleReadyOrder);
+    };
+  }, [setModalVisible]);
 
   // --- RADAR ANIMATION ---
   useEffect(() => {

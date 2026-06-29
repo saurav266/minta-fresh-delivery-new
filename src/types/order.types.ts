@@ -133,6 +133,7 @@ export interface OrderSnapshot {
   timestamps: OrderTimestampsSnapshot;
   address: AddressSnapshot;
   orderVendorAssignments?: OrderVendorAssignmentSnapshot;
+  orderDeliveryAssignment?: any;
   tracking?: OrderTrackingSnapshot[];
 }
 
