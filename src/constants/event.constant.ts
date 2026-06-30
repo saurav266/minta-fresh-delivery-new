@@ -14,4 +14,5 @@ export const EVENT_TYPES = {
     DELIVERY_ACCEPTED: "delivery_accepted",
     DELIVERY_REJECTED: "delivery_rejected",
     ORDER_PICKED_UP: "order_picked_up",
+    DELIVERY_LOCATION_UPDATE: "delivery_location_update",
 } as const;

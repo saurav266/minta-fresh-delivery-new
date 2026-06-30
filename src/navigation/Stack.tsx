@@ -6,7 +6,7 @@ import Login from '../screens/auth/Login';
 import Otp from '../screens/auth/Otp';
 import PrivacyPolicy from '../screens/legal/PrivacyPolicy';
 import TermsAndConditions from '../screens/legal/TermsAndCondition';
-import OrderDetails from '../screens/orders/OrderDetails';
+import OrderDetails from '../screens/order-details/OrderDetails';
 import BrodcastedOrder from '../screens/orders/BrodcastedOrder';
 import Splash from '../screens/others/Splash';
 import ProfileStatus from '../screens/profile/ProfileStatus';
