@@ -127,7 +127,7 @@ const WalletScreen = () => {
                 <MaterialIcons name="chevron-right" size={20} color={COLORS.muted} />
             </TouchableOpacity> */}
 
-            <TouchableOpacity style={styles.serviceItem}>
+            <TouchableOpacity style={styles.serviceItem} onPress={() => navigation.navigate('Payout')}>
                 <View style={[styles.serviceIconWrap, { backgroundColor: '#FFF3E0' }]}>
                     <MaterialCommunityIcons name="bank-outline" size={24} color="#FB8C00" />
                 </View>

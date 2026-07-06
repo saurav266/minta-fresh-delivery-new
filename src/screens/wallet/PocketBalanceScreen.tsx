@@ -1,5 +1,9 @@
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../types/type';
 import React from 'react';
+import { useWalletTransactions } from '../../api/hooks/useWallet';
+import { parseToDecimal } from '../../utils/utils';
 import {
   Dimensions,
   ScrollView,
@@ -16,7 +20,9 @@ import { COLORS } from '../../themes/theme';
 const { width } = Dimensions.get('window');
 
 const PocketBalanceScreen = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { data: walletData } = useWalletTransactions(1, 1);
+  const balance = parseToDecimal(walletData?.totalBalance);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -45,10 +51,13 @@ const PocketBalanceScreen = () => {
         {/* Highlight Card for Withdrawals */}
         <View style={styles.withdrawalActionCard}>
            <Text style={styles.actionLabel}>Available for Transfer</Text>
-           <Text style={styles.totalBalanceText}>₹0</Text>
+           <Text style={styles.totalBalanceText}>₹{balance.toFixed(2)}</Text>
            <View style={styles.dotDivider} />
-           <TouchableOpacity style={styles.mainWithdrawBtn} disabled>
-              <Text style={styles.withdrawBtnTxt}>Transfer to Bank</Text>
+           <TouchableOpacity 
+              style={[styles.mainWithdrawBtn, { backgroundColor: '#fff' }]} 
+              onPress={() => navigation.navigate('Payout' as any)}
+           >
+              <Text style={[styles.withdrawBtnTxt, { color: COLORS.primary }]}>Transfer to Bank</Text>
            </TouchableOpacity>
         </View>
 

@@ -48,6 +48,7 @@ export type RootStackParamList = {
   JoiningFees: undefined;
   CustomerTips: undefined;
   BankDetails: undefined;
+  Payout: undefined;
 };
 
 export interface GigSlot {
