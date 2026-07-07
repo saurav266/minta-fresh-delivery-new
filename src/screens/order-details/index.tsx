@@ -26,7 +26,7 @@ import { DeliveryLocationCard } from './DeliveryLocationCard';
 import { ItemsSection } from './ItemsSection';
 import { AmountSummarySection } from './AmountSummarySection';
 import { BottomActionBar } from './BottomActionBar';
-import { sendLocationUpdate } from './tracking';
+import { sendLocationUpdate, startLocationTracking, stopLocationTracking } from './tracking';
 
 const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
     const { deliveryId } = useAuth();
@@ -38,14 +38,23 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
     useEffect(() => {
         if (!isAssigned || !deliveryId) return;
 
-        if (order?.status && order.status !== 'DELIVERED') {
+        let activeWatchId: number | null = null;
+
+        if (order?.status && order.status !== 'DELIVERED' && order.status !== 'CANCELLED') {
+            // Send a one-time immediate location update
             sendLocationUpdate(deliveryId);
-            const interval = setInterval(() => {
-                sendLocationUpdate(deliveryId);
-            }, 10000);
-            return () => clearInterval(interval);
+
+            // Begin continuous tracking subscription
+            startLocationTracking(deliveryId).then((watchId) => {
+                activeWatchId = watchId;
+            });
         }
-        return undefined;
+
+        return () => {
+            if (activeWatchId !== null) {
+                stopLocationTracking(activeWatchId);
+            }
+        };
     }, [deliveryId, isAssigned, order?.status]);
 
     useEffect(() => {

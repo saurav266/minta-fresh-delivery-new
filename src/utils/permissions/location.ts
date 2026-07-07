@@ -102,19 +102,14 @@ export const getCurrentLocation = (): Promise<{
   longitude: number;
 }> => {
   return new Promise((resolve, reject) => {
-    let watchId: number | null = null;
     let timeoutId: any;
 
     const cleanup = () => {
-      if (watchId !== null) {
-        Geolocation.clearWatch(watchId);
-        watchId = null;
-      }
       clearTimeout(timeoutId);
     };
 
     const requestLocation = (enableHighAccuracy: boolean) => {
-      watchId = Geolocation.watchPosition(
+      Geolocation.getCurrentPosition(
         position => {
           cleanup();
           const {latitude, longitude} = position.coords;
@@ -133,7 +128,6 @@ export const getCurrentLocation = (): Promise<{
         },
         {
           enableHighAccuracy,
-          distanceFilter: 0,
           timeout: 20000, // 20s
           maximumAge: 5000, // allow cache up to 5s old
         },
@@ -148,6 +142,39 @@ export const getCurrentLocation = (): Promise<{
 
     requestLocation(false);
   });
+};
+
+/**
+ * Watch location continuously and trigger callback on position changes
+ */
+export const watchLocation = (
+  onLocationUpdate: (coords: { latitude: number; longitude: number }) => void,
+  onError: (error: any) => void,
+  enableHighAccuracy: boolean = false
+): number => {
+  return Geolocation.watchPosition(
+    position => {
+      const { latitude, longitude } = position.coords;
+      onLocationUpdate({ latitude, longitude });
+    },
+    error => {
+      console.log('Watch position error:', error);
+      onError(error);
+    },
+    {
+      enableHighAccuracy,
+      distanceFilter: 10, // Trigger only if device moves by 10 meters
+      interval: 10000,   // Request update every 10 seconds
+      fastestInterval: 5000,
+    }
+  );
+};
+
+/**
+ * Clear a location watch listener
+ */
+export const clearLocationWatch = (watchId: number): void => {
+  Geolocation.clearWatch(watchId);
 };
 
 export const getAddressFromCoords = async (lat: number, lng: number) => {

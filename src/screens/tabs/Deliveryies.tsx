@@ -22,7 +22,7 @@ import { parseToDecimal } from '../../utils/utils';
 
 const { width } = Dimensions.get('window');
 
-const DeliveryiesScreen = () => {
+const DeliveryiesScreen = ({ navigation }: any) => {
     const [activeTab, setActiveTab] = useState('Ongoing');
     const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
     const [startDate, setStartDate] = useState<Date | null>(null);
@@ -111,7 +111,10 @@ const DeliveryiesScreen = () => {
                 key={item.id} 
                 item={item} 
                 onPress={() => {
-                    // Navigate to details if needed
+                    const orderId = item.orderId || item.order?.id;
+                    if (orderId) {
+                        navigation.navigate('OrderDetails', { orderId });
+                    }
                 }}
             />
         );
