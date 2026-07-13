@@ -129,6 +129,17 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
     const customer = order.address;
     const progressIndex = getProgressIndex(order.status);
 
+    const isPastDeliveredWindow = (() => {
+        if (order?.status !== 'DELIVERED') return false;
+        const deliveredTimeStr = order.timestamps?.deliveredAt || order.timestamps?.actualDelivery;
+        if (!deliveredTimeStr) return false;
+        const deliveredTime = new Date(deliveredTimeStr).getTime();
+        const currentTime = new Date().getTime();
+        const diffMs = currentTime - deliveredTime;
+        const diffMins = diffMs / (1000 * 60);
+        return diffMins > 30;
+    })();
+
     return (
         <SafeAreaView style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
@@ -159,22 +170,26 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
                 <DeliveryProgressTimeline progressIndex={progressIndex} />
 
                 {/* Pickup Location Card */}
-                <PickupLocationCard
-                    vendor={vendor}
-                    isAssigned={isAssigned}
-                    handleCall={handleCall}
-                    handleOpenMap={handleOpenMap}
-                />
+                {!isPastDeliveredWindow && (
+                    <PickupLocationCard
+                        vendor={vendor}
+                        isAssigned={isAssigned}
+                        handleCall={handleCall}
+                        handleOpenMap={handleOpenMap}
+                    />
+                )}
 
                 {/* Delivery Location Card */}
-                <DeliveryLocationCard
-                    customer={customer}
-                    isAssigned={isAssigned}
-                    estimatedDelivery={order.timestamps.estimatedDelivery}
-                    handleCall={handleCall}
-                    handleOpenMap={handleOpenMap}
-                    safeFormat={safeFormat}
-                />
+                {!isPastDeliveredWindow && (
+                    <DeliveryLocationCard
+                        customer={customer}
+                        isAssigned={isAssigned}
+                        estimatedDelivery={order.timestamps.estimatedDelivery}
+                        handleCall={handleCall}
+                        handleOpenMap={handleOpenMap}
+                        safeFormat={safeFormat}
+                    />
+                )}
 
                 {/* Items Section */}
                 <ItemsSection items={order.items} parseToDecimal={parseToDecimal} />
@@ -184,9 +199,12 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
                     itemTotal={order.itemTotal}
                     deliveryFee={order.deliveryFee}
                     platformFee={order.platformFee}
+                    packingFee={order.packingFee}
+                    surcharge={order.surcharge}
                     subtotal={order.subtotal}
                     totalPay={order.orderDeliveryAssignment?.totalPay}
                     parseToDecimal={parseToDecimal}
+                    hideBillingDetails={isPastDeliveredWindow}
                 />
             </ScrollView>
 

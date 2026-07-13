@@ -118,6 +118,7 @@ export interface OrderSnapshot {
   deliveryFee: string | number;
   platformFee: string | number;
   packingFee: string | number;
+  surcharge: string | number;
   tipAmount?: string | number;
   discountAmount: string | number;
   paidAmount?: string | number;

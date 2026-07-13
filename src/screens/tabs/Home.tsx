@@ -378,8 +378,8 @@ const App = () => {
 
               <View style={styles.section}>
                 <View style={styles.rewardHeaderRow}>
-                  <Text style={styles.sectionHeader}>New Broadcasted Orders</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Text style={[styles.sectionHeader, { marginBottom: 0, marginLeft: 0, flexShrink: 1 }]} numberOfLines={1}>New Broadcasted Orders</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 }}>
                     <TouchableOpacity
                       style={styles.newBtn}
                       onPress={() => setModalVisible(true)}
@@ -420,8 +420,8 @@ const App = () => {
             {/* Daily Rewards Section */}
             <View style={styles.section}>
               <View style={styles.rewardHeaderRow}>
-                <Text style={styles.sectionHeader}>Daily Rewards</Text>
-                <View style={styles.targetBadge}>
+                <Text style={[styles.sectionHeader, { marginBottom: 0, marginLeft: 0, flexShrink: 1 }]} numberOfLines={1}>Daily Rewards</Text>
+                <View style={[styles.targetBadge, { flexShrink: 0 }]}>
                   <Text style={styles.targetBadgeText}>Today: {completedCount}/{totalTarget}</Text>
                 </View>
               </View>
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   sectionHeader: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.textPrimary,
     marginLeft: 20,
@@ -745,7 +745,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingRight: 20,
+    paddingHorizontal: 20,
     marginBottom: 16,
   },
   targetBadge: {

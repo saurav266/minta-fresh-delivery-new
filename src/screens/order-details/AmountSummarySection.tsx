@@ -6,46 +6,73 @@ export interface AmountSummarySectionProps {
     itemTotal: any;
     deliveryFee: any;
     platformFee: any;
+    packingFee: any;
+    surcharge: any;
     subtotal: any;
     totalPay: any;
     parseToDecimal: (val: any) => number;
+    hideBillingDetails?: boolean;
 }
 
 export const AmountSummarySection: React.FC<AmountSummarySectionProps> = ({
     itemTotal,
     deliveryFee,
     platformFee,
+    packingFee,
+    surcharge,
     subtotal,
     totalPay,
     parseToDecimal,
+    hideBillingDetails,
 }) => {
     return (
         <>
             <Text style={styles.sectionTitle}>Amount Summary</Text>
             <View style={styles.summarySection}>
-                <View style={styles.summaryRow}>
-                    <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Item Total</Text>
-                    <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(itemTotal).toFixed(2)}</Text>
-                </View>
-                <View style={styles.summaryRow}>
-                    <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Delivery Fee</Text>
-                    <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(deliveryFee).toFixed(2)}</Text>
-                </View>
-                <View style={styles.summaryRow}>
-                    <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Platform Fee</Text>
-                    <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(platformFee).toFixed(2)}</Text>
-                </View>
-                <View style={styles.summaryDivider} />
-                <View style={styles.summaryRow}>
-                    <Text style={styles.summaryTotal}>Total Payable</Text>
-                    <Text style={styles.summaryTotal}>₹{parseToDecimal(subtotal).toFixed(2)}</Text>
-                </View>
-                <View style={styles.earningsBox}>
-                    <View style={styles.summaryRow}>
-                        <Text style={styles.earningsText}>Your Earnings</Text>
-                        <Text style={styles.earningsText}>₹{parseToDecimal(totalPay).toFixed(2)}</Text>
+                {hideBillingDetails ? (
+                    <View style={styles.earningsBox}>
+                        <View style={styles.summaryRow}>
+                            <Text style={styles.earningsText}>Your Earnings</Text>
+                            <Text style={styles.earningsText}>₹{parseToDecimal(totalPay).toFixed(2)}</Text>
+                        </View>
                     </View>
-                </View>
+                ) : (
+                    <>
+                        <View style={styles.summaryRow}>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Item Total</Text>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(itemTotal).toFixed(2)}</Text>
+                        </View>
+                        <View style={styles.summaryRow}>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Delivery Fee</Text>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(deliveryFee).toFixed(2)}</Text>
+                        </View>
+                        <View style={styles.summaryRow}>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Platform Fee</Text>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(platformFee).toFixed(2)}</Text>
+                        </View>
+                        <View style={styles.summaryRow}>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Packing Fee</Text>
+                            <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(packingFee).toFixed(2)}</Text>
+                        </View>
+                        {
+                            parseToDecimal(surcharge) > 0 && <View style={styles.summaryRow}>
+                                <Text style={{ fontSize: 14, color: '#4a4a4a' }}>Surcharge</Text>
+                                <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(surcharge).toFixed(2)}</Text>
+                            </View>
+                        }
+                        <View style={styles.summaryDivider} />
+                        <View style={styles.summaryRow}>
+                            <Text style={styles.summaryTotal}>Total Payable</Text>
+                            <Text style={styles.summaryTotal}>₹{(parseToDecimal(itemTotal) + parseToDecimal(deliveryFee) + parseToDecimal(platformFee) + parseToDecimal(packingFee) + parseToDecimal(surcharge)).toFixed(2)}</Text>
+                        </View>
+                        <View style={styles.earningsBox}>
+                            <View style={styles.summaryRow}>
+                                <Text style={styles.earningsText}>Your Earnings</Text>
+                                <Text style={styles.earningsText}>₹{parseToDecimal(totalPay).toFixed(2)}</Text>
+                            </View>
+                        </View>
+                    </>
+                )}
             </View>
         </>
     );
