@@ -4,6 +4,7 @@ import {
   getMessaging,
   getToken,
   onMessage,
+  onTokenRefresh,
   requestPermission,
   setBackgroundMessageHandler,
 } from '@react-native-firebase/messaging';
@@ -29,7 +30,7 @@ type NavigationProps = NativeStackNavigationProp<RootStackParamList>;
 
 const Splash = () => {
   const navigation = useNavigation<NavigationProps>();
-  const { isAuthenticated, deliveryId, token } = useAuth();
+  const { isAuthenticated, deliveryId, token, fcmToken, setFcmToken } = useAuth();
 
   console.log({ isAuthenticated, deliveryId, token });
 
@@ -173,8 +174,8 @@ const Splash = () => {
       const authStatus = await requestPermission(messagingInstance);
       console.log('🔐 FCM permission status:', authStatus);
 
-      const fcmToken = await getToken(messagingInstance);
-      console.log('✅ FCM Token:', fcmToken);
+      const freshFcmToken = await getToken(messagingInstance);
+      console.log('✅ FCM Token:', freshFcmToken);
 
       await notifee.createChannel({
         id: 'default',
@@ -182,7 +183,32 @@ const Splash = () => {
         importance: AndroidImportance.HIGH,
       });
 
-      if (deliveryId) await updateDeliveryPartner(deliveryId, { fcmToken });
+      if (freshFcmToken && (!fcmToken || fcmToken !== freshFcmToken)) {
+        if (deliveryId) {
+          try {
+            await updateDeliveryPartner(deliveryId, { fcmToken: freshFcmToken });
+            await setFcmToken(freshFcmToken);
+            console.log('✅ New FCM token saved to DB and AuthContext');
+          } catch (err) {
+            console.error('❌ Failed to save initial FCM token to DB:', err);
+          }
+        }
+      }
+
+      onTokenRefresh(messagingInstance, async (refreshedToken: string) => {
+        console.log('🔄 FCM Token Refreshed:', refreshedToken);
+        if (refreshedToken && (!fcmToken || fcmToken !== refreshedToken)) {
+          if (deliveryId) {
+            try {
+              await updateDeliveryPartner(deliveryId, { fcmToken: refreshedToken });
+              await setFcmToken(refreshedToken);
+              console.log('✅ Refreshed FCM token saved to DB and AuthContext');
+            } catch (err) {
+              console.error('❌ Failed to save refreshed FCM token to DB:', err);
+            }
+          }
+        }
+      });
 
       onMessage(messagingInstance, async (remoteMessage) => {
         await notifee.displayNotification({
