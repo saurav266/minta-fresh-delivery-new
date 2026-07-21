@@ -23,6 +23,7 @@ import { EarningsScreen, PocketBalanceScreen, WalletScreen, JoiningFeesScreen, C
 import BankDetails from '../screens/bank/BankDetails';
 import Docs from '../screens/legal/Docs';
 import PayoutScreen from '../screens/payout/PayoutScreen';
+import DeliveryAISupportAssistantScreen from '../screens/support/AiAssistant';
 
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -78,6 +79,7 @@ export default function StackNavigation() {
         <Stack.Screen name="CustomerTips" component={CustomerTipsScreen} />
         <Stack.Screen name="BankDetails" component={BankDetails} />
         <Stack.Screen name="Payout" component={PayoutScreen} />
+        <Stack.Screen name="AiAssistant" component={DeliveryAISupportAssistantScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
