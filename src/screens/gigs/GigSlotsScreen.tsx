@@ -25,14 +25,20 @@ const GigSlotsScreen = () => {
   const route = useRoute<GigSlotsRouteProp>();
   const { gigId, date } = route.params;
 
-  const { getAvailableGigs, bookGigs, cancelGig } = useGigs();
-  const { data: availableGigs, isLoading } = getAvailableGigs;
+  const [selectedAreaId, setSelectedAreaId] = useState<string | undefined>(undefined);
+
+  const { getAvailableGigs, bookGigs, cancelGig } = useGigs(selectedAreaId);
+  const { data: availableGigsResponse, isLoading } = getAvailableGigs;
+
+  const availableGigs = availableGigsResponse?.gigs || [];
+  const selectedArea = availableGigsResponse?.selectedArea;
+  const availableAreas = availableGigsResponse?.availableAreas || [];
 
   const [selectedSlotIds, setSelectedSlotIds] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<'All' | 'Open' | 'Booked'>('All');
 
   const gig = useMemo(() => {
-    return availableGigs?.find(g => g.id === gigId);
+    return availableGigs.find(g => g.id === gigId);
   }, [availableGigs, gigId]);
 
   const filteredSlots = useMemo(() => {
@@ -57,16 +63,19 @@ const GigSlotsScreen = () => {
       return;
     }
 
-    bookGigs.mutate(selectedSlotIds, {
-      onSuccess: () => {
-        Alert.alert('Success', 'Gigs booked successfully!');
-        setSelectedSlotIds([]);
-        navigation.goBack();
-      },
-      onError: (err: any) => {
-        Alert.alert('Error', err?.response?.data?.message || 'Failed to book gigs');
+    bookGigs.mutate(
+      { slotIds: selectedSlotIds, areaId: selectedArea?.id },
+      {
+        onSuccess: () => {
+          Alert.alert('Success', `Gigs booked successfully in ${selectedArea?.name || 'your area'}!`);
+          setSelectedSlotIds([]);
+          navigation.goBack();
+        },
+        onError: (err: any) => {
+          Alert.alert('Booking Notice', err?.response?.data?.message || 'Failed to book gig slots');
+        }
       }
-    });
+    );
   };
 
   const handleCancelBooking = (slotId: string) => {
@@ -136,7 +145,15 @@ const GigSlotsScreen = () => {
             {format(new Date(slot.startTime), 'hh:mm a')} - {format(new Date(slot.endTime), 'hh:mm a')}
           </Text>
           <Text style={styles.slotRate}>₹{slot.hourlyRate} per hour</Text>
-          {isFull && !isPassed && <Text style={styles.fullText}>Gig full</Text>}
+          
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 }}>
+            <Text style={[styles.capacityText, isFull ? { color: '#EF4444' } : { color: '#059669' }]}>
+              {isFull
+                ? `Full in ${selectedArea?.name || 'area'}`
+                : `${slot.availableSlots}/${slot.areaCapacity} seats open in ${selectedArea?.name || 'area'}`}
+            </Text>
+          </View>
+
           {isBooked && <Text style={styles.bookedText}>Booked</Text>}
           {isPassed && !isBooked && <Text style={styles.passedText}>Time Passed</Text>}
         </View>
@@ -377,6 +394,10 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '700',
+  },
+  capacityText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
   },
 });
 

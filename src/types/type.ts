@@ -51,13 +51,26 @@ export type RootStackParamList = {
   Payout: undefined;
 };
 
+export interface AreaOption {
+  id: string;
+  name: string;
+  maxDeliveryPartners: number;
+  city?: string;
+}
+
+export interface AvailableGigsResponse {
+  selectedArea: AreaOption | null;
+  availableAreas: AreaOption[];
+  gigs: Gig[];
+}
+
 export interface GigSlot {
   id: string;
   startTime: string | Date;
   endTime: string | Date;
   hourlyRate: string;
-  totalCapacity: number;
-  bookedCount: number;
+  areaCapacity: number;
+  bookedCountInArea: number;
   availableSlots: number;
   isBookedByMe: boolean;
   isFull: boolean;
@@ -72,6 +85,10 @@ export interface Gig {
 export interface MyBooking {
   bookingId: string;
   status: string;
+  area?: {
+    id: string;
+    name: string;
+  } | null;
   slot: {
     id: string;
     startTime: string;

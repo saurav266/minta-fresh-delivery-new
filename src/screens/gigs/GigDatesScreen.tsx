@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -20,9 +20,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const GigDatesScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { getAvailableGigs, getMyGigs } = useGigs();
-  const { data: availableGigs, isLoading: loadingAvailable, refetch: refetchAvailable } = getAvailableGigs;
+  const [selectedAreaId, setSelectedAreaId] = useState<string | undefined>(undefined);
+
+  const { getAvailableGigs, getMyGigs } = useGigs(selectedAreaId);
+  const { data: availableGigsResponse, isLoading: loadingAvailable, refetch: refetchAvailable } = getAvailableGigs;
   const { data: myBookings, isLoading: loadingMy, refetch: refetchMy } = getMyGigs;
+
+  const availableGigs = availableGigsResponse?.gigs || [];
+  const selectedArea = availableGigsResponse?.selectedArea;
+  const availableAreas = availableGigsResponse?.availableAreas || [];
 
   const onRefresh = () => {
     refetchAvailable();
@@ -39,7 +45,7 @@ const GigDatesScreen = () => {
 
   const renderDateCard = (date: Date) => {
     // Find if there's an available gig for this date
-    const gigForDate = availableGigs?.find((g) => isSameDay(new Date(g.date), date));
+    const gigForDate = availableGigs.find((g) => isSameDay(new Date(g.date), date));
 
     // Find user's bookings for this date
     const bookingsForDate = myBookings?.filter((b) => isSameDay(new Date(b.gig.date), date));
@@ -56,19 +62,13 @@ const GigDatesScreen = () => {
 
     if (isBooked) {
       cardBg = '#3B82F6'; // Blue
-      statusTitle = `${bookingsForDate.length} Gig${bookingsForDate.length > 1 ? 's' : ''} booked - ${bookingsForDate.length * 2} hour${bookingsForDate.length * 2 > 1 ? 's' : ''}`;
-      // Calculate estimated payout
-      const totalPayout = bookingsForDate.reduce((acc, b) => {
-        // If hourlyRate is a range like "100 to 200", we just show it or take the min/max
-        // For now let's just show the raw string if it's the same or "Multiple rates"
-        return acc;
-      }, 0);
-      statusSub = `Estimated Payout - ₹${bookingsForDate[0].slot.hourlyRate}`;
+      statusTitle = `${bookingsForDate.length} Gig${bookingsForDate.length > 1 ? 's' : ''} booked`;
+      statusSub = `Area: ${bookingsForDate[0].area?.name || 'Assigned Area'} • Rate: ₹${bookingsForDate[0].slot.hourlyRate}/hr`;
       statusColor = COLORS.white;
     } else if (isAvailable) {
       cardBg = '#10B981'; // Green
       statusTitle = 'Booking open';
-      statusSub = 'Book gigs for the selected date';
+      statusSub = `Book gigs for ${selectedArea?.name || 'your area'}`;
       statusColor = COLORS.white;
       tag = 'Higher earnings';
     }
@@ -118,8 +118,43 @@ const GigDatesScreen = () => {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.monthHeader}>{format(new Date(), 'MMMM').toUpperCase()}</Text>
+        <Text style={styles.monthHeader}>{format(new Date(), 'MMMM').toUpperCase()} GIGS</Text>
       </View>
+
+      {/* Area Selector Banner */}
+      <View style={styles.areaBanner}>
+        <View style={styles.areaBannerInfo}>
+          <MaterialIcons name="location-on" size={18} color={COLORS.primary} />
+          <Text style={styles.areaBannerText}>
+            Area: <Text style={{ fontWeight: '700', color: COLORS.textPrimary }}>{selectedArea?.name || 'Selected Area'}</Text>
+            {selectedArea?.city ? ` (${selectedArea.city})` : ''}
+          </Text>
+        </View>
+        <Text style={styles.capacityBadge}>
+          Max {selectedArea?.maxDeliveryPartners ?? 10} riders/slot
+        </Text>
+      </View>
+
+      {/* Area Switcher Chips */}
+      {availableAreas.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.areaChipScroll} contentContainerStyle={{ paddingHorizontal: 16 }}>
+          {availableAreas.map((areaItem) => {
+            const isSelected = (selectedAreaId ? selectedAreaId === areaItem.id : selectedArea?.id === areaItem.id);
+            return (
+              <TouchableOpacity
+                key={areaItem.id}
+                style={[styles.areaChip, isSelected && styles.areaChipSelected]}
+                onPress={() => setSelectedAreaId(areaItem.id)}
+              >
+                <MaterialIcons name="place" size={14} color={isSelected ? '#fff' : COLORS.textSecondary} />
+                <Text style={[styles.areaChipText, isSelected && styles.areaChipTextSelected]}>
+                  {areaItem.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -130,7 +165,7 @@ const GigDatesScreen = () => {
         {upcomingDates.map(renderDateCard)}
       </ScrollView>
 
-      {isLoading && !availableGigs && (
+      {isLoading && !availableGigsResponse && (
         <View style={styles.loadingOverlay}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
@@ -156,6 +191,66 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.muted,
     letterSpacing: 2,
+  },
+  areaBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  areaBannerInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  areaBannerText: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+  },
+  capacityBadge: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.primary,
+    backgroundColor: '#EEF2FF',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  areaChipScroll: {
+    maxHeight: 44,
+    paddingVertical: 6,
+    backgroundColor: '#FAFAFA',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  areaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginRight: 8,
+    gap: 4,
+  },
+  areaChipSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  areaChipText: {
+    fontSize: 12,
+    color: COLORS.textPrimary,
+    fontWeight: '500',
+  },
+  areaChipTextSelected: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   scrollContent: {
     padding: 16,
