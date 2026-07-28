@@ -52,6 +52,8 @@ export const useOrderDetails = (params: { id?: string; orderNumber?: string }) =
             return data.data;
         },
         enabled: !!(params.id || params.orderNumber),
+        refetchOnMount: 'always',
+        staleTime: 0,
     });
 };
 

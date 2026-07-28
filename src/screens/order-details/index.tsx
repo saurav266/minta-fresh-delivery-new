@@ -33,7 +33,24 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
     const { orderId } = route.params || {};
     const { data: order, isLoading, isError, refetch, isFetching } = useOrderDetails({ id: orderId });
 
-    const isAssigned = !!(order?.orderDeliveryAssignment?.deliveryPartnerId && String(order.orderDeliveryAssignment.deliveryPartnerId) === String(deliveryId));
+    // Always fetch fresh order details when screen mounts
+    useEffect(() => {
+        if (orderId) {
+            refetch();
+        }
+    }, [orderId]);
+
+    const isAssigned = !!(
+        order?.orderDeliveryAssignment?.deliveryPartnerId &&
+        String(order.orderDeliveryAssignment.deliveryPartnerId) === String(deliveryId)
+    );
+
+    const isAccepted = isAssigned && (
+        order?.orderDeliveryAssignment?.status === 'ACCEPTED' ||
+        order?.orderDeliveryAssignment?.status === 'PICKED_UP' ||
+        order?.orderDeliveryAssignment?.status === 'DELIVERED' ||
+        !!order?.orderDeliveryAssignment?.acceptedAt
+    );
 
     useEffect(() => {
         if (!isAssigned || !deliveryId) return;
@@ -143,7 +160,7 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
     return (
         <SafeAreaView style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
-            <ScrollView 
+            <ScrollView
                 contentContainerStyle={styles.content}
                 refreshControl={
                     <RefreshControl
@@ -209,7 +226,7 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
             </ScrollView>
 
             {/* Sticky Bottom Action Bar */}
-            <BottomActionBar orderId={order.id} status={order.status} />
+            <BottomActionBar orderId={order.id} status={order.status} isAccepted={isAccepted} />
         </SafeAreaView>
     );
 };

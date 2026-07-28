@@ -39,6 +39,40 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+
+        <!-- 🔥 DEEP LINK: mintafresh-delivery:// and mintafreshdelivery:// -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="mintafresh-delivery" />
+        </intent-filter>
+
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="mintafreshdelivery" />
+        </intent-filter>
+
+        <!-- 🔥 UNIVERSAL LINK: delivery.mintafresh.com and mintafresh-delivery.com -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="delivery.mintafresh.com" />
+            <data android:scheme="http" android:host="delivery.mintafresh.com" />
+            <data android:scheme="https" android:host="mintafresh-delivery.com" />
+            <data android:scheme="http" android:host="mintafresh-delivery.com" />
+        </intent-filter>
+
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="mintafresh.com" android:pathPrefix="/delivery" />
+            <data android:scheme="http" android:host="mintafresh.com" android:pathPrefix="/delivery" />
+        </intent-filter>
       </activity>
       <meta-data
   android:name="com.google.android.geo.API_KEY"

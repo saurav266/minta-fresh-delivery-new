@@ -1,13 +1,3 @@
-import notifee, { AndroidImportance } from '@notifee/react-native';
-import { getApp } from '@react-native-firebase/app';
-import {
-  getMessaging,
-  getToken,
-  onMessage,
-  onTokenRefresh,
-  requestPermission,
-  setBackgroundMessageHandler,
-} from '@react-native-firebase/messaging';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useState } from 'react';
@@ -25,6 +15,10 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { RootStackParamList } from '../../types/type';
 import { updateDeliveryPartner } from '../../services/delivery.service';
+import {
+  isNotificationRedirectHandled,
+  setupFirebaseMessaging,
+} from './notification';
 
 type NavigationProps = NativeStackNavigationProp<RootStackParamList>;
 
@@ -102,12 +96,21 @@ const Splash = () => {
   };
 
   // ------------------------------------------------------------
-  // UPDATED NAVIGATION FLOW (EXACTLY LIKE VENDOR SPLASH)
+  // NAVIGATION LOGIC
   // ------------------------------------------------------------
 
   const handleNavigationFlow = async () => {
+    if (isNotificationRedirectHandled) {
+      console.log('🔔 Skipping splash navigation reset because notification redirection occurred.');
+      return;
+    }
+
     const allowed = await checkPermissions();
     if (!allowed) return;
+
+    if (isNotificationRedirectHandled) {
+      return;
+    }
 
     // 1️⃣ If fully authenticated → directly home
     if (isAuthenticated) {
@@ -131,18 +134,11 @@ const Splash = () => {
 
   useEffect(() => {
     const timeout = setTimeout(async () => {
-      await setupFirebaseMessaging();
+      await setupFirebaseMessaging(deliveryId, fcmToken, setFcmToken, updateDeliveryPartner);
       await handleNavigationFlow();
-    }, 3000);
+    }, 2000);
 
-    const app = getApp();
-    const messagingInstance = getMessaging(app);
-
-    const unsubscribe = onMessage(messagingInstance, async (remoteMessage) => {
-      console.log('📩 Foreground FCM (modular):', remoteMessage);
-    });
-
-    return unsubscribe;
+    return () => clearTimeout(timeout);
   }, [isAuthenticated, deliveryId, token]);
 
   // ------------------------------------------------------------
@@ -159,81 +155,6 @@ const Splash = () => {
     } else {
       await Linking.openSettings();
       setShowPermissionPopup(true);
-    }
-  };
-
-  // ------------------------------------------------------------
-  // FCM SETUP
-  // ------------------------------------------------------------
-
-  const setupFirebaseMessaging = async () => {
-    try {
-      const app = getApp();
-      const messagingInstance = getMessaging(app);
-
-      const authStatus = await requestPermission(messagingInstance);
-      console.log('🔐 FCM permission status:', authStatus);
-
-      const freshFcmToken = await getToken(messagingInstance);
-      console.log('✅ FCM Token:', freshFcmToken);
-
-      await notifee.createChannel({
-        id: 'default',
-        name: 'Default Channel',
-        importance: AndroidImportance.HIGH,
-      });
-
-      if (freshFcmToken && (!fcmToken || fcmToken !== freshFcmToken)) {
-        if (deliveryId) {
-          try {
-            await updateDeliveryPartner(deliveryId, { fcmToken: freshFcmToken });
-            await setFcmToken(freshFcmToken);
-            console.log('✅ New FCM token saved to DB and AuthContext');
-          } catch (err) {
-            console.error('❌ Failed to save initial FCM token to DB:', err);
-          }
-        }
-      }
-
-      onTokenRefresh(messagingInstance, async (refreshedToken: string) => {
-        console.log('🔄 FCM Token Refreshed:', refreshedToken);
-        if (refreshedToken && (!fcmToken || fcmToken !== refreshedToken)) {
-          if (deliveryId) {
-            try {
-              await updateDeliveryPartner(deliveryId, { fcmToken: refreshedToken });
-              await setFcmToken(refreshedToken);
-              console.log('✅ Refreshed FCM token saved to DB and AuthContext');
-            } catch (err) {
-              console.error('❌ Failed to save refreshed FCM token to DB:', err);
-            }
-          }
-        }
-      });
-
-      onMessage(messagingInstance, async (remoteMessage) => {
-        await notifee.displayNotification({
-          title: remoteMessage.notification?.title || 'New Notification',
-          body: remoteMessage.notification?.body || '',
-          android: {
-            channelId: 'default',
-            pressAction: { id: 'default' },
-          },
-        });
-      });
-
-      setBackgroundMessageHandler(messagingInstance, async (remoteMessage) => {
-        await notifee.displayNotification({
-          title: remoteMessage.notification?.title || 'New Notification',
-          body: remoteMessage.notification?.body || '',
-          android: {
-            channelId: 'default',
-            pressAction: { id: 'default' },
-          },
-        });
-      });
-
-    } catch (err) {
-      console.error('🔥 FCM setup error:', err);
     }
   };
 

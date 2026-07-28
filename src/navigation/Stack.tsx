@@ -1,6 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { navigationRef } from '../helpers/navigationService';
+import { deeplink } from './deeplink';
 import AddressScreen from '../screens/address/AddAddress';
 import Login from '../screens/auth/Login';
 import Otp from '../screens/auth/Otp';
@@ -30,7 +31,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function StackNavigation() {
   return (
-    <NavigationContainer ref={navigationRef}>
+    <NavigationContainer ref={navigationRef} linking={deeplink}>
       <Stack.Navigator
         // initialRouteName='BottomTab'
 
