@@ -80,6 +80,9 @@ export interface Gig {
   id: string;
   date: string | Date;
   slots: GigSlot[];
+  bookedArea?: { id: string; name: string } | null;
+  isBookedInOtherArea?: boolean;
+  otherAreaName?: string | null;
 }
 
 export interface MyBooking {

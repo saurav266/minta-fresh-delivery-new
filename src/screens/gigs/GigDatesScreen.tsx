@@ -51,6 +51,8 @@ const GigDatesScreen = () => {
     const bookingsForDate = myBookings?.filter((b) => isSameDay(new Date(b.gig.date), date));
 
     const isBooked = bookingsForDate && bookingsForDate.length > 0;
+    const bookedAreaName = gigForDate?.otherAreaName || bookingsForDate?.[0]?.area?.name;
+    const isBookedInOtherArea = Boolean(gigForDate?.isBookedInOtherArea || (isBooked && selectedArea && bookingsForDate[0].area?.name && bookingsForDate[0].area?.name !== selectedArea.name));
     const isAvailable = !!gigForDate;
     const isLocked = !isAvailable && !isBooked;
 
@@ -58,19 +60,31 @@ const GigDatesScreen = () => {
     let statusColor = COLORS.muted;
     let statusTitle = 'Booking locked';
     let statusSub = 'No gigs available for this date';
-    let tag = null;
+    let tag: { icon: string; text: string; bg: string; color: string } | null = null;
 
     if (isBooked) {
       cardBg = '#3B82F6'; // Blue
       statusTitle = `${bookingsForDate.length} Gig${bookingsForDate.length > 1 ? 's' : ''} booked`;
       statusSub = `Area: ${bookingsForDate[0].area?.name || 'Assigned Area'} • Rate: ₹${bookingsForDate[0].slot.hourlyRate}/hr`;
       statusColor = COLORS.white;
+
+      if (isBookedInOtherArea && bookedAreaName) {
+        tag = { icon: 'place', text: `Booked in ${bookedAreaName}`, bg: '#FEF3C7', color: '#D97706' };
+      }
     } else if (isAvailable) {
-      cardBg = '#10B981'; // Green
-      statusTitle = 'Booking open';
-      statusSub = `Book gigs for ${selectedArea?.name || 'your area'}`;
-      statusColor = COLORS.white;
-      tag = 'Higher earnings';
+      if (isBookedInOtherArea && bookedAreaName) {
+        cardBg = '#F59E0B'; // Amber
+        statusTitle = `Booked in ${bookedAreaName}`;
+        statusSub = `You have booked a gig slot for this date in ${bookedAreaName}`;
+        statusColor = COLORS.white;
+        tag = { icon: 'place', text: `Locked to ${bookedAreaName}`, bg: '#FEF3C7', color: '#D97706' };
+      } else {
+        cardBg = '#10B981'; // Green
+        statusTitle = 'Booking open';
+        statusSub = `Book gigs for ${selectedArea?.name || 'your area'}`;
+        statusColor = COLORS.white;
+        tag = { icon: 'trending-up', text: 'Higher earnings', bg: '#ede9fe', color: '#8b5cf6' };
+      }
     }
 
     return (
@@ -87,9 +101,9 @@ const GigDatesScreen = () => {
 
         <View style={styles.contentContainer}>
           {tag && (
-            <View style={styles.tagContainer}>
-              <MaterialIcons name="trending-up" size={14} color="#8b5cf6" />
-              <Text style={styles.tagText}>{tag}</Text>
+            <View style={[styles.tagContainer, { backgroundColor: tag.bg }]}>
+              <MaterialIcons name={tag.icon as any} size={14} color={tag.color} />
+              <Text style={[styles.tagText, { color: tag.color }]}>{tag.text}</Text>
             </View>
           )}
           <Text style={[styles.statusTitle, { color: isLocked ? COLORS.textSecondary : COLORS.textPrimary }]}>{statusTitle}</Text>

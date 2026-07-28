@@ -126,8 +126,10 @@ const GigSlotsScreen = () => {
   const renderSlot = (slot: GigSlot) => {
     const isSelected = selectedSlotIds.includes(slot.id);
     const isBooked = slot.isBookedByMe;
+    const isBookedInOtherArea = Boolean(gig?.isBookedInOtherArea && !isBooked);
     const isFull = slot.isFull && !isBooked;
     const isPassed = new Date(slot.startTime) < new Date();
+    const isDisabled = (isFull || isPassed || isBookedInOtherArea) && !isBooked;
 
     return (
       <TouchableOpacity
@@ -135,9 +137,9 @@ const GigSlotsScreen = () => {
         style={[
           styles.slotCard,
           isBooked && styles.bookedSlotCard,
-          isPassed && !isBooked && { opacity: 0.5 }
+          (isPassed || isBookedInOtherArea) && !isBooked && { opacity: 0.5 }
         ]}
-        disabled={(isFull || isPassed) && !isBooked}
+        disabled={isDisabled}
         onPress={() => isBooked ? handleCancelBooking(slot.id) : toggleSlot(slot.id)}
       >
         <View style={styles.slotInfo}>
@@ -155,16 +157,22 @@ const GigSlotsScreen = () => {
           </View>
 
           {isBooked && <Text style={styles.bookedText}>Booked</Text>}
+          {isBookedInOtherArea && (
+            <Text style={styles.otherAreaText}>Booked in {gig?.otherAreaName}</Text>
+          )}
           {isPassed && !isBooked && <Text style={styles.passedText}>Time Passed</Text>}
         </View>
 
-        {!isBooked && !isFull && !isPassed && (
+        {!isBooked && !isFull && !isPassed && !isBookedInOtherArea && (
           <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
             {isSelected && <MaterialIcons name="check" size={16} color="#fff" />}
           </View>
         )}
         {isBooked && (
           <MaterialIcons name="check-circle" size={24} color="#10B981" />
+        )}
+        {isBookedInOtherArea && (
+          <MaterialIcons name="lock" size={20} color={COLORS.muted} />
         )}
       </TouchableOpacity>
     );
@@ -180,6 +188,16 @@ const GigSlotsScreen = () => {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Gigs, {format(new Date(date), 'dd MMM')}</Text>
       </View>
+
+      {/* Other Area Booking Warning Banner */}
+      {gig?.isBookedInOtherArea && gig?.otherAreaName && (
+        <View style={styles.otherAreaBanner}>
+          <MaterialIcons name="info-outline" size={20} color="#D97706" />
+          <Text style={styles.otherAreaBannerText}>
+            You have booked a gig slot for this date in <Text style={{ fontWeight: '700' }}>{gig.otherAreaName}</Text>. You cannot book slots in another area on the same date.
+          </Text>
+        </View>
+      )}
 
       {/* Filters */}
       <View style={styles.filters}>
@@ -247,6 +265,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  otherAreaBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    padding: 12,
+    marginHorizontal: 16,
+    marginTop: 8,
+    borderRadius: 8,
+    gap: 8,
+  },
+  otherAreaBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#92400E',
+    lineHeight: 18,
   },
   header: {
     flexDirection: 'row',
@@ -351,6 +387,12 @@ const styles = StyleSheet.create({
   },
   bookedText: {
     color: '#10B981',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  otherAreaText: {
+    color: '#D97706',
     fontSize: 12,
     fontWeight: '700',
     marginTop: 2,
