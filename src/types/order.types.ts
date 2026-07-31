@@ -153,6 +153,7 @@ export interface OrderTrackingSnapshot {
 
 export interface FullOrderDetails extends OrderSnapshot {
     deliveryPayout: any;
+    deliveryPay: any
 }
 
 export interface DeliveryBroadcastItem {

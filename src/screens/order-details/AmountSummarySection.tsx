@@ -10,6 +10,7 @@ export interface AmountSummarySectionProps {
     surcharge: any;
     subtotal: any;
     totalPay: any;
+    deliveryPay?: any;
     parseToDecimal: (val: any) => number;
     hideBillingDetails?: boolean;
 }
@@ -23,6 +24,7 @@ export const AmountSummarySection: React.FC<AmountSummarySectionProps> = ({
     subtotal,
     totalPay,
     parseToDecimal,
+    deliveryPay,
     hideBillingDetails,
 }) => {
     return (
@@ -33,7 +35,7 @@ export const AmountSummarySection: React.FC<AmountSummarySectionProps> = ({
                     <View style={styles.earningsBox}>
                         <View style={styles.summaryRow}>
                             <Text style={styles.earningsText}>Your Earnings</Text>
-                            <Text style={styles.earningsText}>₹{parseToDecimal(totalPay).toFixed(2)}</Text>
+                            <Text style={styles.earningsText}>₹{parseToDecimal(totalPay > 0 ? totalPay : deliveryPay).toFixed(2)}</Text>
                         </View>
                     </View>
                 ) : (
@@ -68,7 +70,7 @@ export const AmountSummarySection: React.FC<AmountSummarySectionProps> = ({
                         <View style={styles.earningsBox}>
                             <View style={styles.summaryRow}>
                                 <Text style={styles.earningsText}>Your Earnings</Text>
-                                <Text style={styles.earningsText}>₹{parseToDecimal(totalPay).toFixed(2)}</Text>
+                                <Text style={styles.earningsText}>₹{parseToDecimal(totalPay > 0 ? totalPay : deliveryPay).toFixed(2)}</Text>
                             </View>
                         </View>
                     </>
