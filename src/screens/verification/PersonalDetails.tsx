@@ -54,7 +54,9 @@ const PersonalDetails = () => {
 
       const result = await launchCamera({
         mediaType: 'photo',
-        quality: 0.8,
+        quality: 0.7,
+        maxWidth: 1280,
+        maxHeight: 1280,
         saveToPhotos: false,
       });
 
@@ -65,7 +67,7 @@ const PersonalDetails = () => {
         return;
       }
 
-      if (result.assets && result.assets[0].uri) {
+      if (result.assets && result.assets[0] && result.assets[0].uri) {
         setImageUri(result.assets[0].uri);
       } else {
         Alert.alert('Error', 'Unable to capture image. Please try again.');
