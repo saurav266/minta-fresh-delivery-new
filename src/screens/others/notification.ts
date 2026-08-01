@@ -14,25 +14,81 @@ import { navigationRef } from '../../helpers/navigationService';
 
 export let isNotificationRedirectHandled = false;
 
+export const createNotificationChannels = async () => {
+  await notifee.createChannel({
+    id: 'new_order_channel',
+    name: 'New Order Channel',
+    importance: AndroidImportance.HIGH,
+    sound: 'new_order',
+    vibration: true,
+  });
+
+  await notifee.createChannel({
+    id: 'custom_sound_channel',
+    name: 'Custom Sound Channel',
+    importance: AndroidImportance.HIGH,
+    sound: 'new_order',
+    vibration: true,
+  });
+
+  await notifee.createChannel({
+    id: 'default',
+    name: 'Default Channel',
+    importance: AndroidImportance.HIGH,
+    sound: 'default',
+    vibration: true,
+  });
+};
+
+// Register notification channels immediately at module import
+createNotificationChannels().catch(err => console.error('Error initializing notification channels:', err));
+
 export const displayForegroundNotification = async (remoteMessage: any) => {
   try {
-    const channelId = await notifee.createChannel({
-      id: 'default',
-      name: 'Default Channel',
-      importance: AndroidImportance.HIGH,
-      sound: 'default',
-      vibration: true,
+    console.log('📦 ====================================================');
+    console.log('📦 [Delivery Notification Payload Received]:');
+    console.log(JSON.stringify(remoteMessage, null, 2));
+    console.log('📦 Extracted Notification Info:', {
+      title: remoteMessage.notification?.title || remoteMessage.data?.title,
+      body: remoteMessage.notification?.body || remoteMessage.data?.body,
+      data: remoteMessage.data,
     });
+    console.log('📦 ====================================================');
+
+    const rawType = (remoteMessage.data?.type || '').toString().toLowerCase();
+    const rawChannelId = (
+      remoteMessage.data?.channelId ||
+      remoteMessage.notification?.android?.channelId ||
+      ''
+    ).toString().toLowerCase();
+    const rawTitle = (
+      remoteMessage.notification?.title ||
+      remoteMessage.data?.title ||
+      ''
+    ).toString().toLowerCase();
+
+    const isNewOrder =
+      rawType === 'new_order' ||
+      rawType === 'delivery_order_request' ||
+      rawChannelId === 'new_order_channel' ||
+      rawChannelId === 'custom_sound_channel' ||
+      rawTitle.includes('new delivery') ||
+      rawTitle.includes('new order');
+
+    const channelId = isNewOrder ? 'new_order_channel' : 'default';
+    const sound = isNewOrder ? 'new_order' : 'default';
+
+    console.log(`🔔 [Delivery Notification] Resolved channelId: "${channelId}", sound: "${sound}", isNewOrder: ${isNewOrder}`);
 
     const title =
       remoteMessage.notification?.title ||
       (remoteMessage.data?.title as string) ||
-      'New Delivery Request';
+      (isNewOrder ? 'New Delivery Request' : 'Notification');
 
     const body =
       remoteMessage.notification?.body ||
       (remoteMessage.data?.body as string) ||
-      'New delivery notification received';
+      (isNewOrder ? 'New delivery notification received' : 'You have a new notification');
 
     await notifee.displayNotification({
       title,
@@ -41,6 +97,7 @@ export const displayForegroundNotification = async (remoteMessage: any) => {
       android: {
         channelId,
         importance: AndroidImportance.HIGH,
+        sound,
         smallIcon: 'ic_launcher',
         pressAction: {
           id: 'default',
@@ -131,7 +188,10 @@ try {
   const messagingInstance = getMessaging(app);
   setBackgroundMessageHandler(messagingInstance, async (remoteMessage) => {
     console.log('📩 Notification Payload (Background/Killed Delivery):', remoteMessage);
-    await displayForegroundNotification(remoteMessage);
+    await createNotificationChannels();
+    if (!remoteMessage?.notification) {
+      await displayForegroundNotification(remoteMessage);
+    }
   });
 } catch (e) {
   // Ignored if firebase not ready at import time
@@ -141,14 +201,8 @@ try {
 // INITIALIZE ACTIVE LISTENERS (Foreground, Background, Cold Start)
 // ----------------------------------------------------------------------
 export const initNotificationListeners = () => {
-  // Create channel immediately
-  notifee.createChannel({
-    id: 'default',
-    name: 'Default Channel',
-    importance: AndroidImportance.HIGH,
-    sound: 'default',
-    vibration: true,
-  });
+  // Create channels immediately (including new_order_channel with custom sound new_order)
+  createNotificationChannels();
 
   // 1. Notifee Foreground Event Listener
   const unsubscribeNotifee = notifee.onForegroundEvent(({ type, detail }) => {
@@ -224,11 +278,7 @@ export const setupFirebaseMessaging = async (
     const freshFcmToken = await getToken(messagingInstance);
     console.log('🔔 FCM Token (Delivery):', freshFcmToken);
 
-    await notifee.createChannel({
-      id: 'default',
-      name: 'Default Channel',
-      importance: AndroidImportance.HIGH,
-    });
+    await createNotificationChannels();
 
     if (freshFcmToken && (!fcmToken || fcmToken !== freshFcmToken)) {
       if (deliveryId && updateDeliveryPartnerFn && setFcmToken) {
