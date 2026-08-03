@@ -6,9 +6,9 @@
  * and WebSocket endpoints.
  */
 
-const IS_PRODUCTION = true;
+const IS_PRODUCTION = false;
 
-const LOCAL_IP = "192.168.1.12";
+const LOCAL_IP = "192.168.1.5";
 const PROD_DOMAIN = "api.mintafresh.com";
 
 // 🚀 API BASE URL
