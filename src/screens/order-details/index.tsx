@@ -216,6 +216,7 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
                     itemTotal={order.itemTotal}
                     deliveryFee={order.deliveryFee}
                     platformFee={order.platformFee}
+                    gstOnPlatform={order.gstOnPlatform}
                     packingFee={order.packingFee}
                     surcharge={order.surcharge}
                     subtotal={order.subtotal}
