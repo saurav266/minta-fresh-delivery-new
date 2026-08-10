@@ -1,6 +1,6 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { NotificationQueryParams } from "../types/notification.type";
-import { fetchNotification } from "../services/notification.service";
+import { fetchNotification, markNotificationAsRead } from "../services/notification.service";
 
 export const useNotification = (queryParams: NotificationQueryParams) => {
     return useInfiniteQuery({
@@ -17,5 +17,15 @@ export const useNotification = (queryParams: NotificationQueryParams) => {
         gcTime: 30 * 60 * 1000,
         retry: 3,
         refetchOnWindowFocus: false,
-    })
-}
+    });
+};
+
+export const useMarkNotificationRead = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (id: string) => markNotificationAsRead(id),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        },
+    });
+};

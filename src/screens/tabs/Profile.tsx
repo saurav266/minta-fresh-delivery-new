@@ -71,11 +71,11 @@ const Account = ({ navigation }: AppNavigation) => {
         {
             title: 'Personal Info',
             items: [
+                { icon: 'notifications', label: 'Notifications', onPress: () => navigation.navigate('Notification') },
                 { icon: 'location-city', label: 'City Selection', onPress: () => navigation.navigate('CitySelection') },
                 { icon: 'person-outline', label: 'Personal Details', onPress: () => navigation.navigate('PersonalDetails') },
                 { icon: 'description', label: 'Documents', onPress: () => navigation.navigate('Documents') },
                 { icon: 'directions-car', label: 'Vehicle Selection', onPress: () => navigation.navigate('VehicleSelection') },
-                // { icon: 'home', label: 'Add Address', onPress: () => navigation.navigate('AddAddress') },
                 { icon: 'home', label: 'Bank Details', onPress: () => navigation.navigate('BankDetails') },
             ],
         },

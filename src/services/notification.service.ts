@@ -4,4 +4,9 @@ import { NotificationApiResponse, NotificationQueryParams } from "../types/notif
 export const fetchNotification = async (params: NotificationQueryParams): Promise<NotificationApiResponse> => {
     const res = await api.get("/notification/all", { params });
     return res.data;
-}
+};
+
+export const markNotificationAsRead = async (id: string): Promise<any> => {
+    const res = await api.patch(`/notification/${id}/read`);
+    return res.data;
+};
