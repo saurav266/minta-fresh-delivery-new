@@ -14,6 +14,9 @@ export interface AmountSummarySectionProps {
     deliveryPay?: any;
     parseToDecimal: (val: any) => number;
     hideBillingDetails?: boolean;
+    payments?: any[];
+    paidAmount?: any;
+    paymentMethod?: string;
 }
 
 export const AmountSummarySection: React.FC<AmountSummarySectionProps> = ({
@@ -28,7 +31,30 @@ export const AmountSummarySection: React.FC<AmountSummarySectionProps> = ({
     parseToDecimal,
     deliveryPay,
     hideBillingDetails,
+    payments,
+    paidAmount,
+    paymentMethod,
 }) => {
+    const grossTotal = (
+        parseToDecimal(itemTotal) +
+        parseToDecimal(deliveryFee) +
+        parseToDecimal(platformFee) +
+        parseToDecimal(gstOnPlatform) +
+        parseToDecimal(packingFee) +
+        parseToDecimal(surcharge)
+    );
+
+    let walletPaid = 0;
+    if (Array.isArray(payments) && payments.length > 0) {
+        walletPaid = payments
+            .filter((p: any) => p.method === 'WALLET' && (p.status === 'PAID' || p.status === 'SUCCESS'))
+            .reduce((sum: number, p: any) => sum + parseToDecimal(p.amount), 0);
+    } else if (paymentMethod === 'WALLET') {
+        walletPaid = parseToDecimal(paidAmount) || grossTotal;
+    }
+
+    const netPayable = Math.max(0, parseToDecimal(grossTotal - walletPaid));
+
     return (
         <>
             <Text style={styles.sectionTitle}>Amount Summary</Text>
@@ -76,18 +102,17 @@ export const AmountSummarySection: React.FC<AmountSummarySectionProps> = ({
                                 <Text style={{ fontSize: 14, color: '#4a4a4a' }}>₹{parseToDecimal(surcharge).toFixed(2)}</Text>
                             </View>
                         )}
+                        {walletPaid > 0 && (
+                            <View style={styles.summaryRow}>
+                                <Text style={{ fontSize: 14, color: '#16A34A', fontWeight: '600' }}>Paid via Wallet</Text>
+                                <Text style={{ fontSize: 14, color: '#16A34A', fontWeight: '600' }}>- ₹{walletPaid.toFixed(2)}</Text>
+                            </View>
+                        )}
                         <View style={styles.summaryDivider} />
                         <View style={styles.summaryRow}>
-                            <Text style={styles.summaryTotal}>Total Payable</Text>
+                            <Text style={styles.summaryTotal}>Total Payable by Customer</Text>
                             <Text style={styles.summaryTotal}>
-                                ₹{(
-                                    parseToDecimal(itemTotal) +
-                                    parseToDecimal(deliveryFee) +
-                                    parseToDecimal(platformFee) +
-                                    parseToDecimal(gstOnPlatform) +
-                                    parseToDecimal(packingFee) +
-                                    parseToDecimal(surcharge)
-                                ).toFixed(2)}
+                                ₹{netPayable.toFixed(2)}
                             </Text>
                         </View>
                         <View style={styles.earningsBox}>

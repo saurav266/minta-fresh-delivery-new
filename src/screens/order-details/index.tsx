@@ -224,6 +224,9 @@ const OrderDetails = ({ navigation, route }: AppNavigation<'OrderDetails'>) => {
                     parseToDecimal={parseToDecimal}
                     hideBillingDetails={isPastDeliveredWindow}
                     deliveryPay={order.deliveryPay}
+                    payments={order.payments}
+                    paidAmount={order.paidAmount}
+                    paymentMethod={order.paymentMethod}
                 />
             </ScrollView>
 

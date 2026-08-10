@@ -137,6 +137,7 @@ export interface OrderSnapshot {
   orderVendorAssignments?: OrderVendorAssignmentSnapshot;
   orderDeliveryAssignment?: any;
   tracking?: OrderTrackingSnapshot[];
+  payments?: any[];
 }
 
 export interface OrderTrackingSnapshot {
