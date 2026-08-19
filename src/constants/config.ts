@@ -8,7 +8,7 @@
 
 const IS_PRODUCTION = false;
 
-const LOCAL_IP = "192.168.1.5";
+const LOCAL_IP = "192.168.1.7";
 const PROD_DOMAIN = "api.mintafresh.com";
 
 // 🚀 API BASE URL
