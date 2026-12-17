@@ -14,13 +14,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Loader from '../../components/ui/Loader';
 import { useAuth } from '../../context/AuthContext';
-import { getDeliveryById } from '../../services/delivery.service';
+import commonIdentityApi from '../../api/commonIdentityApi';
 import { COLORS } from '../../themes/theme';
-import { DeliveryPartner } from '../../types/delivery.types';
+
 import { AppNavigation } from '../../types/type';
 
 const { width } = Dimensions.get('window');
 
+interface CommonIdentityProfile {
+  id: string;
+  mobile: string;
+  name: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'BLOCKED';
+  onboardingStage:
+    | 'NEW'
+    | 'PERSONAL_DETAILS'
+    | 'DOCUMENTS'
+    | 'VEHICLE'
+    | 'DELIVERY_BAG'
+    | 'ADDRESS'
+    | 'SUBMITTED';
+  rejectReason?: string | null;
+  blockReason?: string | null;
+}
 // UI Colors to match the reference design
 const UI_COLORS = {
   pendingBg: '#F3E8FF', // Light purple circle
@@ -37,78 +53,121 @@ const UI_COLORS = {
   textSub: '#6B7280',
 };
 
+
 const ProfileStatus = ({ navigation }: AppNavigation) => {
-  const { deliveryId, setAuthStatus } = useAuth();
+  const { setAuthStatus, identityId } = useAuth();
+
   const [refreshing, setRefreshing] = useState(false);
-  const [deliveryDetails, setDeliveryDetails] = useState<DeliveryPartner | null>(null);
+  const [deliveryDetails, setDeliveryDetails] =
+    useState<CommonIdentityProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // 🔄 Fetch delivery details
+  // Fetch profile from Common Identity Service
   const fetchDeliveryDetailsById = async () => {
     try {
+      if (!identityId) {
+        throw new Error('Common Identity ID not found');
+      }
+
       setLoading(true);
-      const response = await getDeliveryById(deliveryId!);
-      console.log("response", response.data)
-      setDeliveryDetails(response.data);
+
+      const response = await commonIdentityApi.get('/onboarding/me');
+      console.log(
+  'ONBOARDING PROFILE:',
+  JSON.stringify(response.data, null, 2),
+);
+console.log('ONBOARDING API RESPONSE:', response.data);
+
+      const profile =
+        response.data?.data?.identity ?? response.data?.data;
+
+      setDeliveryDetails(profile);
     } catch (error) {
-      console.error('Error fetching delivery details:', error);
+      console.error('Error fetching Common Identity profile:', error);
     } finally {
-      setTimeout(() => setLoading(false), 500);
+      setLoading(false);
     }
   };
-
-  // Initial fetch
+console.log('PROFILE STATUS SCREEN OPENED');
   useEffect(() => {
     fetchDeliveryDetailsById();
-  }, []);
+  }, [identityId]);
 
   // Pull to refresh
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await fetchDeliveryDetailsById();
     setRefreshing(false);
-  }, []);
+  }, [identityId]);
 
-  // 🧠 Navigation logic (Unchanged)
+  // Common Identity onboarding navigation
   useEffect(() => {
     if (!deliveryDetails) return;
 
-    switch (deliveryDetails.status) {
-      case 'CITY_SELECTION_NOT_SELECTED':
-        navigation.reset({ index: 0, routes: [{ name: 'CitySelection' }] });
-        break;
-      case 'PERSONAL_DETAILS_NOT_FILLED':
-        navigation.reset({ index: 0, routes: [{ name: 'PersonalDetails' }] });
-        break;
-      case 'DOCUMENTS_NOT_VERIFIED':
-        navigation.reset({ index: 0, routes: [{ name: 'Documents' }] });
-        break;
-      case 'VEHICLE_CHOOSE_NOT_DONE':
-        navigation.reset({ index: 0, routes: [{ name: 'VehicleSelection' }] });
-        break;
-      case 'DELIVERY_BAG_NOT_PURCHASED':
-        navigation.reset({ index: 0, routes: [{ name: 'DeliveryBagPurchase' }] });
-        break;
-      case 'ADDRESS_NOT_FILLED':
-        navigation.navigate('AddAddress');
-        break;
-      case 'APPROVED':
-        setAuthStatus(true);
-        navigation.reset({ index: 0, routes: [{ name: 'BottomTab' }] });
-        break;
-      case 'REJECTED':
-        // setAuthStatus(false); // Commented out to allow viewing the Rejected UI
-        break;
-      default:
-        break;
+    if (deliveryDetails.status === 'APPROVED') {
+      setAuthStatus(true);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'BottomTab' }],
+      });
+      return;
     }
-  }, [deliveryDetails?.status]);
+
+    if (
+      deliveryDetails.status === 'REJECTED' ||
+      deliveryDetails.status === 'BLOCKED'
+    ) {
+      return;
+    }
+
+    if (deliveryDetails.status === 'PENDING') {
+      switch (deliveryDetails.onboardingStage) {
+        case 'NEW':
+        case 'PERSONAL_DETAILS':
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'PersonalDetails' }],
+          });
+          break;
+
+        case 'DOCUMENTS':
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'Documents' }],
+          });
+          break;
+
+        case 'VEHICLE':
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'VehicleSelection' }],
+          });
+          break;
+
+        case 'ADDRESS':
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'AddAddress' }],
+          });
+          break;
+
+        case 'SUBMITTED':
+          // Keep user on the pending review screen.
+          break;
+
+        default:
+          break;
+      }
+    }
+  }, [deliveryDetails?.status, deliveryDetails?.onboardingStage]);
+
+
 
   // Handle contact support (Added based on reference UI)
   const handleContactSupport = async () => {
     const supportEmail = 'support@nanobanana.com';
     const subject = 'Delivery Partner Support Request';
-    const body = `Hi, my ID is: ${deliveryId}. I need assistance with my profile status.`;
+    const body = `Hi, my Identity ID is: ${identityId}. I need assistance with my profile status.`;
     const url = `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     const canOpen = await Linking.canOpenURL(url);
     if (canOpen) {
@@ -145,37 +204,7 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
   // ==========================================
   // 1. NEW USER VIEW
   // ==========================================
-  if (deliveryDetails.status === 'NEW') {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="dark-content" backgroundColor="#F9FAFB" />
-        <Header title="Welcome" />
-
-        <ScrollView contentContainerStyle={styles.centerContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-
-          <View style={[styles.pendingCircleOuter, { shadowColor: COLORS.primary }]}>
-            <View style={[styles.pendingCircleInner, { backgroundColor: '#EFF6FF' }]}>
-              <Icon name="rocket-launch" size={42} color={COLORS.primary} />
-            </View>
-          </View>
-
-          <Text style={styles.statusTitle}>Welcome to the Team!</Text>
-          <Text style={styles.statusSub}>
-            You're one step away from becoming a delivery partner. Let's begin your setup!
-          </Text>
-
-          <View style={{ width: '100%', marginTop: 32 }}>
-            <TouchableOpacity
-              style={styles.primaryBtn}
-              onPress={() => navigation.navigate('CitySelection')}
-            >
-              <Text style={styles.primaryBtnText}>Start Setup</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
+ 
 
   // ==========================================
   // 2. PENDING VIEW
@@ -239,7 +268,7 @@ const ProfileStatus = ({ navigation }: AppNavigation) => {
           <View style={styles.reasonBoxRejected}>
             <Text style={styles.reasonTitleRed}>REASON FOR REJECTION</Text>
             <Text style={styles.reasonText}>
-              {deliveryDetails.blockReason || 'Some documents were unclear or invalid. Please update your details and submit again.'}
+              {deliveryDetails.rejectReason || 'Your application could not be verified. Please contact support.'}
             </Text>
           </View>
 

@@ -16,7 +16,10 @@ import Icon from 'react-native-vector-icons/MaterialIcons';
 import { RootStackParamList } from '../../types/type';
 import { ErrorMessage } from '../../utils/utils';
 import { AxiosError } from 'axios';
-import api from '../../api/api';
+import {
+  requestCommonIdentityOtp,
+  verifyCommonIdentityOtp,
+} from '../../services/commonIdentity.service';
 import { useAuth } from '../../context/AuthContext';
 // import { useAuth } from '../../context/AuthContext';
 
@@ -31,14 +34,15 @@ const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
   navigation,
   route,
 }) => {
-  const [otp, setOtp] = useState<string[]>(['', '', '', '']);
+  const [otp, setOtp] = useState<string[]>([
+  '', '', '', '', '', '',
+]);
   const [timer, setTimer] = useState<number>(60);
   const [loading, setLoading] = useState<boolean>(false);
   const [verifyLoading, setVerifyLoading] = useState<boolean>(false);
   const inputRefs = useRef<Array<TextInput | null>>([]);
-  const phoneNumber = route?.params?.mobile || '+91 7091291644';
-  const {login} = useAuth()
-
+  const phoneNumber = route?.params?.mobile || '';
+  const {commonIdentityLogin} = useAuth();
   // const {login} = useAuth()
 
 
@@ -51,20 +55,35 @@ const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
     }
   }, [timer]);
 
+ 
   const handleOtpChange = (value: string, index: number) => {
-    if (value.length > 1) {
-      value = value.charAt(0);
+    const digits = value.replace(/\D/g, '');
+
+    // Support OTP paste
+    if (digits.length > 1) {
+      const pastedOtp = digits.slice(0, 6).split('');
+      const newOtp = ['', '', '', '', '', ''];
+
+      pastedOtp.forEach((digit, i) => {
+        newOtp[i] = digit;
+      });
+
+      setOtp(newOtp);
+
+      const nextIndex = Math.min(pastedOtp.length, 5);
+      inputRefs.current[nextIndex]?.focus();
+      return;
     }
 
     const newOtp = [...otp];
-    newOtp[index] = value;
+    newOtp[index] = digits;
     setOtp(newOtp);
 
-    // Auto focus next input
-    if (value && index < 3) {
+    if (digits && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
   };
+
 
   const handleKeyPress = (
     e: NativeSyntheticEvent<TextInputKeyPressEventData>,
@@ -83,56 +102,81 @@ const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
       .padStart(2, '0')}`;
   };
 
+  
   const handleResendSMS = async () => {
-    setTimer(5);
-    setOtp(['', '', '', '']);
-    setLoading(true);
+    if (!phoneNumber) {
+      ToastAndroid.show('Mobile number is missing', ToastAndroid.SHORT);
+      return;
+    }
+
     try {
-      const res = await api.post('/auth/user/request-otp', { mobile: phoneNumber });
-      if (res.data.success) {
-        ToastAndroid.show('OTP resent successfully', ToastAndroid.SHORT);
+      setLoading(true);
+
+      const res = await requestCommonIdentityOtp(phoneNumber);
+
+      if (res.success) {
+        setOtp(['', '', '', '', '', '']);
+        setTimer(60);
+        inputRefs.current[0]?.focus();
+
+        ToastAndroid.show(
+          'OTP resent successfully',
+          ToastAndroid.SHORT,
+        );
       }
     } catch (error) {
-      if (error instanceof AxiosError) {
-        ToastAndroid.show(
-          error.response?.data.message || 'Failed to resend OTP',
-          ToastAndroid.LONG,
-        );
-      } else {
-        ToastAndroid.show('Something went wrong', ToastAndroid.SHORT);
-      }
+      ErrorMessage(error as AxiosError | Error);
     } finally {
       setLoading(false);
     }
   };
 
+
+  
   const handleVerify = async () => {
     const otpCode = otp.join('');
-    if (otpCode.length !== 4) {
-      ToastAndroid.show('Please enter full OTP', ToastAndroid.SHORT);
+
+    if (otpCode.length !== 6) {
+      ToastAndroid.show('Please enter full 6-digit OTP', ToastAndroid.SHORT);
       return;
     }
-    setVerifyLoading(true);
+
+    if (!phoneNumber) {
+      ToastAndroid.show('Mobile number is missing', ToastAndroid.SHORT);
+      return;
+    }
+
     try {
-      const res = await api.post('/auth/delivery/verify-otp', {
-        otp: otpCode,
-        mobile: phoneNumber,
-      });
-      console.log('res', res.data);
-      if (res.data.success) {
-        await login(res.data?.data?.delivery?.id, res.data?.data?.token);
+      setVerifyLoading(true);
+
+      const res = await verifyCommonIdentityOtp(
+        phoneNumber,
+        otpCode,
+      );
+
+      if (res.success && res.data?.identity && res.data?.token) {
+        await commonIdentityLogin(
+          res.data.identity.id,
+          res.data.token,
+        );
+
         navigation.reset({
           index: 0,
-          routes: [{ name: 'ProfileStatus' }],
+          routes: [{name: 'ProfileStatus'}],
         });
-        ToastAndroid.show(res.data.message, ToastAndroid.SHORT);
+
+        ToastAndroid.show(
+          res.message || 'Login successful',
+          ToastAndroid.SHORT,
+        );
       }
     } catch (error) {
-      ErrorMessage(error as AxiosError | Error)
+      ErrorMessage(error as AxiosError | Error);
     } finally {
       setVerifyLoading(false);
     }
   };
+
 
   return (
     <View style={styles.container}>
@@ -175,7 +219,7 @@ const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
                 onChangeText={value => handleOtpChange(value, index)}
                 onKeyPress={e => handleKeyPress(e, index)}
                 keyboardType="number-pad"
-                maxLength={1}
+                maxLength={6}
                 selectTextOnFocus
               />
             </View>
@@ -186,15 +230,15 @@ const OTPVerificationScreen: React.FC<OTPVerificationScreenProps> = ({
         <TouchableOpacity
           style={[
             styles.verifyButton,
-            (otp.join('').length < 4 || verifyLoading) &&
+            (otp.join('').length < 6 || verifyLoading) &&
               styles.verifyButtonDisabled,
           ]}
           onPress={handleVerify}
-          disabled={otp.join('').length < 4 || verifyLoading}>
+          disabled={otp.join('').length < 6 || verifyLoading}>
           <Text
             style={[
               styles.verifyButtonText,
-              (otp.join('').length < 4 || verifyLoading) &&
+              (otp.join('').length < 6 || verifyLoading) &&
                 styles.verifyButtonTextDisabled,
             ]}>
             {verifyLoading ? 'Verifying...' : 'Verify'}
@@ -300,9 +344,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   otpBox: {
-    width: (width - 80) / 4,
-    height: (width - 80) / 4,
-    borderRadius: (width - 80) / 4 / 2,
+    width: (width - 100) / 6,
+    height: (width - 100) / 6,
+    borderRadius: (width - 100) / 12,
     borderWidth: 3,
     borderColor: '#8719C6',
     justifyContent: 'center',

@@ -97,52 +97,60 @@ export const turnOnLocation = async () => {
 /**
  * Get the current location (latitude, longitude)
  */
+
 export const getCurrentLocation = (): Promise<{
   latitude: number;
   longitude: number;
 }> => {
   return new Promise((resolve, reject) => {
-    let timeoutId: any;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let completed = false;
 
-    const cleanup = () => {
-      clearTimeout(timeoutId);
+    const finish = (
+      error?: any,
+      location?: { latitude: number; longitude: number },
+    ) => {
+      if (completed) return;
+      completed = true;
+
+      if (timeoutId) clearTimeout(timeoutId);
+
+      if (error) {
+        reject(error);
+      } else if (location) {
+        resolve(location);
+      }
     };
 
-    const requestLocation = (enableHighAccuracy: boolean) => {
-      Geolocation.getCurrentPosition(
-        position => {
-          cleanup();
-          const {latitude, longitude} = position.coords;
-          resolve({latitude, longitude});
-        },
-        error => {
-          cleanup();
-          // Retry once with high accuracy if it failed the first time
-          if (!enableHighAccuracy) {
-            console.log('Retrying with high accuracy...');
-            requestLocation(true);
-          } else {
-            console.log('Location error:', error);
-            reject(error);
-          }
-        },
-        {
-          enableHighAccuracy,
-          timeout: 20000, // 20s
-          maximumAge: 5000, // allow cache up to 5s old
-        },
-      );
+    timeoutId = setTimeout(() => {
+      finish({
+        code: 3,
+        message: 'Location request timed out. Please check GPS and try again.',
+      });
+    }, 35000);
 
-      // Fallback if no response within 25s
-      timeoutId = setTimeout(() => {
-        cleanup();
-        reject({code: 3, message: 'Location request timed out'});
-      }, 25000);
-    };
-
-    requestLocation(false);
+    Geolocation.getCurrentPosition(
+      position => {
+        finish(undefined, {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+      },
+      error => {
+        console.error('Current location error:', error);
+        finish(error);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 30000,
+        maximumAge: 0,
+        forceRequestLocation: true,
+        showLocationDialog: true,
+      } as any,
+    );
   });
 };
+
 
 /**
  * Watch location continuously and trigger callback on position changes

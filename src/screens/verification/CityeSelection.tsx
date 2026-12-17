@@ -38,7 +38,15 @@ const CitySelection = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Fetch cities
-  const { data: citiesData, isLoading: citiesLoading } = useCities();
+const {
+  data: citiesData,
+  isLoading: citiesLoading,
+  isError: citiesError,
+  error: citiesErrorDetails,
+} = useCities();
+
+console.log('CITY API RESPONSE:', citiesData);
+console.log('CITY API ERROR:', citiesErrorDetails);
   const cities = citiesData?.data ?? [];
 
   // Fetch areas when city is selected

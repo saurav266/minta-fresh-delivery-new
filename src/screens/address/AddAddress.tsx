@@ -1,4 +1,4 @@
-import { AxiosError } from 'axios';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,7 +18,7 @@ import {
   BackHandler,
 } from 'react-native';
 import MapView, { Region } from 'react-native-maps';
-import api from '../../api/api';
+
 import {
   checkLocationPermission,
   getCurrentLocation,
@@ -27,13 +27,12 @@ import {
 } from '../../utils/permissions/location';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../../themes/theme';
-import { useAuth } from '../../context/AuthContext';
-import { useDeliveryPartner, useUpdateDelivery } from '../../hooks/useDeliveryPartner';
-import { ErrorMessage } from '../../utils/utils';
+
+
 import { LoadingOverlay } from '../../components/loader/Loading';
 import { AppNavigation } from '../../types/type';
-import { UpdateDeliveryPartnerData } from '../../types/delivery.types';
-import { updateDeliveryPartner } from '../../services/delivery.service';
+import commonIdentityApi from '../../api/commonIdentityApi';
+
 import { useFocusEffect } from '@react-navigation/native';
 
 const { height, width } = Dimensions.get('window');
@@ -71,6 +70,9 @@ function AddAddress({ navigation }: AppNavigation) {
     longitude: number;
   } | null>(null);
   const [currentAddress, setCurrentAddress] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+const [selectedState, setSelectedState] = useState('');
+const [selectedCountry, setSelectedCountry] = useState('');
   const [loadingLocation, setLoadingLocation] = useState(false);
   const [addressLoading, setAddressLoading] = useState(false);
   const [mapHeight, setMapHeight] = useState(0);
@@ -85,21 +87,85 @@ function AddAddress({ navigation }: AppNavigation) {
   const mapRef = useRef<MapView>(null);
 
   // Get address from Ola Maps Reverse Geocoding
-  const getAddressFromCoords = async (lat: number, lng: number): Promise<string> => {
-    try {
-      const response = await fetch(
-        `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_API_KEY}`
-      );
-      const data = await response.json();
-      if (data && data.status === 'ok' && data.results && data.results.length > 0) {
-        return data.results[0].formatted_address || 'Unknown location';
-      }
-      return 'Unknown location';
-    } catch (error) {
-      console.error('Reverse geocoding error:', error);
-      return 'Unknown location';
+ const getAddressFromCoords = async (
+  lat: number,
+  lng: number,
+): Promise<string> => {
+  try {
+    const response = await fetch(
+      `https://api.olamaps.io/places/v1/reverse-geocode?latlng=${lat},${lng}&api_key=${OLA_API_KEY}`,
+    );
+
+    if (!response.ok) {
+      throw new Error(`Reverse geocoding failed: ${response.status}`);
     }
-  };
+
+    const data = await response.json();
+    const result = data?.results?.[0];
+
+    if (!result) {
+      throw new Error('No address found for these coordinates');
+    }
+
+    const components =
+      result.address_components ||
+      result.addressComponents ||
+      result.components ||
+      [];
+
+    const getComponent = (types: string[]) => {
+      const component = components.find((item: any) =>
+        item.types?.some((type: string) => types.includes(type)),
+      );
+
+      return component?.long_name || component?.longName || '';
+    };
+
+    const city =
+      result.city ||
+      result.locality ||
+      result.district ||
+      getComponent([
+        'locality',
+        'administrative_area_level_2',
+        'administrative_area_level_3',
+      ]);
+
+    const state =
+      result.state ||
+      result.administrative_area_level_1 ||
+      getComponent(['administrative_area_level_1']);
+
+    const country =
+      result.country ||
+      getComponent(['country']);
+
+    setSelectedCity(city);
+    setSelectedState(state);
+    setSelectedCountry(country);
+
+    const address = result.formatted_address || result.formattedAddress || '';
+
+    setCurrentAddress(address);
+
+    console.log('Reverse geocoding result:', {
+      address,
+      city,
+      state,
+      country,
+      latitude: lat,
+      longitude: lng,
+    });
+
+    return address || 'Unknown location';
+  } catch (error) {
+    console.error('Reverse geocoding error:', error);
+    setSelectedCity('');
+    setSelectedState('');
+    setSelectedCountry('');
+    return 'Unknown location';
+  }
+};
 
   const handleSearchPress = () => {
     setShowSearchModal(true);
@@ -382,34 +448,31 @@ function AddAddress({ navigation }: AppNavigation) {
     completeAddress.trim().length > 0 &&
     currentAddress.trim().length > 0;
 
-  const { deliveryId } = useAuth();
-  const { data: currentDelivery, refetch } = useDeliveryPartner(deliveryId!);
+
 
   // ✅ Handle physical back button (Android Hardware Back)
-  useFocusEffect(
-    useCallback(() => {
-      const onBackPress = () => {
-        if (currentDelivery?.data?.status === 'APPROVED' && navigation.canGoBack()) {
-          navigation.goBack();
-        } else {
-          navigation.navigate('DeliveryBagPurchase');
-        }
-        return true; // Stop default behavior
-      };
+ useFocusEffect(
+  useCallback(() => {
+    const onBackPress = () => {
+      if (navigation.canGoBack()) {
+        navigation.goBack();
+      } else {
+        navigation.navigate('DeliveryBagPurchase');
+      }
 
-      const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
-      return () => subscription.remove();
-    }, [currentDelivery?.data?.status, navigation]),
-  );
+      return true;
+    };
 
-  console.log('currentDelivery', currentDelivery);
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      onBackPress,
+    );
 
-  // Prefill form with delivery partner data
-  useEffect(() => {
-    if (currentDelivery) {
-      setCompleteAddress(currentDelivery.data.completeAddress || '');
-    }
-  }, [currentDelivery]);
+    return () => subscription.remove();
+  }, [navigation]),
+);
+
+  
 
   return (
     <View style={styles.container}>
@@ -430,18 +493,18 @@ function AddAddress({ navigation }: AppNavigation) {
       {/* Header */}
       <SafeAreaView style={styles.header}>
         <View style={styles.headerContent}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => {
-              if (currentDelivery?.data?.status === 'APPROVED' && navigation.canGoBack()) {
-                navigation.goBack();
-              } else {
-                navigation.navigate('DeliveryBagPurchase');
-              }
-            }}
-          >
-            <Text style={styles.backArrow}>←</Text>
-          </TouchableOpacity>
+          <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('DeliveryBagPurchase');
+                }
+              }}
+            >
+              <Text style={styles.backArrow}>←</Text>
+            </TouchableOpacity>
           <Text style={styles.headerTitle}>Confirm delivery location</Text>
         </View>
       </SafeAreaView>
@@ -591,31 +654,80 @@ function AddAddress({ navigation }: AppNavigation) {
                 ]}
                 disabled={!isFormValid}
                 onPress={async () => {
-                  if (!isFormValid) return;
-                  try {
-                    setFormSubmitting(true);
-                    const payload: Partial<UpdateDeliveryPartnerData> = {
-                      mainAddress: currentAddress || 'Unknown',
-                      completeAddress,
-                      state: 'Jharkhand',
-                    };
-                    if (currentDelivery?.data?.status === 'ADDRESS_NOT_FILLED') {
-                      payload.status = "PENDING";
-                    }
-                    await updateDeliveryPartner(deliveryId!, payload);
-                    refetch();
-                    if (currentDelivery?.data?.status === 'ADDRESS_NOT_FILLED') {
-                      navigation.reset({ index: 0, routes: [{ name: 'ProfileStatus' }] });
-                    } else {
-                      navigation.goBack();
-                    }
-                  } catch (error) {
-                    ErrorMessage(error as AxiosError | Error);
-                  } finally {
-                    setFormSubmitting(false);
+                if (!isFormValid) return;
+
+                if (!selectedCoords) {
+                  ToastAndroid.show(
+                    'Please select a valid location',
+                    ToastAndroid.LONG,
+                  );
+                  return;
+                }
+
+                if (!selectedCity || !selectedState || !selectedCountry) {
+                  ToastAndroid.show(
+                    'City, state or country not detected. Please select location again.',
+                    ToastAndroid.LONG,
+                  );
+                  return;
+                }
+
+                try {
+                  setFormSubmitting(true);
+
+                  const response = await commonIdentityApi.patch(
+                    '/onboarding/profile',
+                    {
+                      mainAddress: currentAddress,
+                      completeAddress: completeAddress.trim(),
+                      city: selectedCity,
+                      state: selectedState,
+                      country: selectedCountry,
+                      latitude: selectedCoords.latitude,
+                      longitude: selectedCoords.longitude,
+                    },
+                  );
+
+                 console.log('Address saved:', response.data);
+
+// Submit the completed onboarding application.
+                  const submitResponse = await commonIdentityApi.post(
+                    '/onboarding/submit',
+                  );
+
+                  console.log('APPLICATION SUBMISSION:', submitResponse.data);
+
+                  if (!submitResponse.data?.success) {
+                    throw new Error(
+                      submitResponse.data?.message || 'Application submission failed.',
+                    );
                   }
+
+                  ToastAndroid.show(
+                    'Application submitted successfully',
+                    ToastAndroid.LONG,
+                  );
+
                   closeBottomSheet();
-                }}>
+
+                  navigation.reset({
+                    index: 0,
+                    routes: [{ name: 'ProfileStatus' }],
+                  });
+                } catch (error: any) {
+                  console.error(
+                    'Address save error:',
+                    error.response?.data || error.message,
+                  );
+
+                  ToastAndroid.show(
+                    error.response?.data?.message || 'Failed to save address',
+                    ToastAndroid.LONG,
+                  );
+                } finally {
+                  setFormSubmitting(false);
+                }
+              }}>
                 <Text
                   style={[
                     styles.confirmButtonText,

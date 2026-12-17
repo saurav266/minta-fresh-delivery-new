@@ -59,8 +59,22 @@ interface UpdateWorkLocationResponse {
 // ---- API functions ----
 
 const fetchCities = async (): Promise<CityListResponse> => {
-  const response = await api.get<CityListResponse>('/city/all');
-  return response.data;
+  try {
+    console.log('CITY API REQUEST:', '/city/all');
+
+    const response = await api.get<CityListResponse>('/city/all');
+
+    console.log('CITY API STATUS:', response.status);
+    console.log('CITY API DATA:', JSON.stringify(response.data));
+
+    return response.data;
+  } catch (error: any) {
+    console.log('CITY API ERROR:', error?.response?.status);
+    console.log('CITY API ERROR DATA:', error?.response?.data);
+    console.log('CITY API ERROR MESSAGE:', error?.message);
+
+    throw error;
+  }
 };
 
 const fetchAreasByCity = async (cityId: string): Promise<AreaListResponse> => {

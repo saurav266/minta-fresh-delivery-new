@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialIcons';
-import api from '../../api/api';
+import { requestCommonIdentityOtp } from '../../services/commonIdentity.service';
 import { AppNavigation } from '../../types/type';
 import { ErrorMessage } from '../../utils/utils';
 import { useAuth } from '../../context/AuthContext';
@@ -70,31 +70,42 @@ const LoginScreen = ({ navigation }: AppNavigation) => {
     });
   };
 
-  const handleLogin = async () => {
-    console.log({ phoneNumber });
+  
+const handleLogin = async () => {
+  const mobile = `+91${phoneNumber.trim()}`;
+
+  if (!/^[6-9]\d{9}$/.test(phoneNumber.trim())) {
+    ToastAndroid.show(
+      'Please enter a valid 10-digit Indian mobile number',
+      ToastAndroid.SHORT,
+    );
+    return;
+  }
+
+  try {
     setLoading(true);
-    try {
-      if (phoneNumber.length === 10) {
-        const res = await api.post('/auth/delivery/request-otp', {
-          mobile: phoneNumber,
-        });
-        if (res.data.success) {
-          navigation.navigate('Otp', { mobile: phoneNumber });
-          ToastAndroid.show(res.data.message, ToastAndroid.SHORT);
-        }
-      } else {
-        ToastAndroid.show(
-          'Please enter a valid 10-digit number',
-          ToastAndroid.SHORT,
-        );
-      }
-      navigation.navigate('Otp', { mobile: phoneNumber });
-    } catch (error) {
-      ErrorMessage(error as AxiosError | Error);
-    } finally {
-      setLoading(false);
+
+    const res = await requestCommonIdentityOtp(mobile);
+
+    if (res.success) {
+      ToastAndroid.show(
+        res.message || 'OTP sent successfully',
+        ToastAndroid.SHORT,
+      );
+
+      handleCloseModal();
+
+      navigation.navigate('Otp', {
+        mobile,
+      });
     }
-  };
+  } catch (error) {
+    ErrorMessage(error as AxiosError | Error);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <SafeAreaView style={styles.container}>

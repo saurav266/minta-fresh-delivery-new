@@ -73,3 +73,13 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Local secrets and backups
+.env*
+!.env.example
+*.bak
+
+.env
+.env.*
+node_modules/
+*.bak
