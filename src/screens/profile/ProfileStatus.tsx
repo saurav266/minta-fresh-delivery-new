@@ -352,7 +352,7 @@ console.log('PROFILE STATUS SCREEN OPENED');
   }
 
   // ==========================================
-  // 5. DEFAULT / FINALIZING VIE
+  // 5. DEFAULT / FINALIZING VI
   // ==========================================
   return (
     <SafeAreaView style={styles.safeArea}>
